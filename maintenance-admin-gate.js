@@ -26,7 +26,7 @@ const APPCHECK = true;
 const PAGE_SDK = '10.7.0';
 const OWN_APP = true;
 const LAZY_ADMIN_CHECK = false;
-const OPEN_SERVICE_LINKS = "<a href=\"https://neezu-crypto.github.io/streamer-fanpage/\" rel=\"noopener\">스트리머 팬페이지</a><a href=\"https://neezu-crypto.github.io/streamer-fanpage/viewer-stats.html\" rel=\"noopener\">스트리머 고점체크</a><a href=\"https://neezu-crypto.github.io/streamer-gallery/\" rel=\"noopener\">스트리머 갤러리</a><a href=\"https://neezu-crypto.github.io/streamer-messenger/\" rel=\"noopener\">스트리머 메신저</a>";
+const OPEN_SERVICE_LINKS = "<a href=\"https://neezu-crypto.github.io/streamer-fanpage/\" rel=\"noopener\">스트리머 팬페이지</a><a href=\"https://neezu-crypto.github.io/streamer-fanpage/viewer-stats.html\" rel=\"noopener\">스트리머 고점체크</a><a href=\"https://neezu-crypto.github.io/streamer-gallery/\" rel=\"noopener\">스트리머 갤러리</a><a href=\"https://neezu-crypto.github.io/streamer-messenger/\" rel=\"noopener\">스트리머 메신저</a><a href=\"https://neezu-crypto.github.io/onyu-vn/\" rel=\"noopener\">당신이 여기에 온 이유</a>";
 // 메인만 보기(preview, 2026-11-27): 일시정지 + mode:'preview'면 덮개 대신 상단 띠를 보이고 메인 화면만 둘러보게 한다.
 // 모든 기능(클릭·입력·제출)은 막고, 앱은 window.__seriesAppReady가 풀릴 때까지 데이터를 읽지 않는다.
 // PREVIEW_MAIN_URL: 메인 주소(쿼리 없이). PREVIEW_GATE_PARAMS: 이 쿼리가 있으면 preview여도 점검 안내 화면(OBS 장면 등).
