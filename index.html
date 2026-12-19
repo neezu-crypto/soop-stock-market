@@ -2664,7 +2664,7 @@ onAuthStateChanged(auth, async (user) => {
             if (!STOCK_MARKET_DATABASE_PRIMARY) marketAccountData = identityData;
             refreshMergedUserData();
 
-            stockObservedVerificationState = streamerVerified;
+            stockObservedVerificationState = !!(myData && myData.streamerVerified);
 
             const switchApproval = serverData.streamerVerificationSwitchApproval;
             if (switchApproval?.requestId) {
