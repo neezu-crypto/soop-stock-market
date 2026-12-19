@@ -85,6 +85,7 @@
     "presence": {
       "$appId": {
         ".read": false,
+        ".indexOn": ["lastSeen"],
         "$uid": {
           ".write": "auth != null && auth.uid === $uid && $appId !== 'streamerMessenger'",
           ".validate": "!newData.exists() || (newData.hasChildren(['lastSeen']) && newData.child('lastSeen').isNumber())",
