@@ -9,7 +9,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
     <!--  캐시 버스팅: styles.css를 고칠 때마다 이 쿼리 버전을 함께 올려서 브라우저 캐시로 옛 스타일이 보이는 걸 방지 -->
-    <link rel="stylesheet" href="styles.css?v=20261110-lottery-history2">
+    <link rel="stylesheet" href="styles.css?v=20261219-static-data1">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.1.1/dist/chartjs-chart-financial.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
@@ -1392,7 +1392,7 @@ import { getFunctions, httpsCallable }
                              from "https://www.gstatic.com/firebasejs/10.7.0/firebase-functions.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckToken }
                              from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app-check.js";
-import { initChartModal } from "./js/chartModal.js?v=20261107-chart-ad-preload1";
+import { initChartModal } from "./js/chartModal.js?v=20261219-static-data1";
 import { initPromotions } from "./js/promotions.js?v=20261110-chest-cancel-style";
 import { initAssetHistory } from "./js/assetHistory.js";
 import { createSeriesLogin } from "./js/series-login.js?v=20261128-kit4";
@@ -1471,19 +1471,19 @@ const app       = initializeApp(firebaseConfig);
 try {
     initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider('6Ld0AfAtAAAAABcCio4_5AoiCdrjfM7_4riWiYXR'), isTokenAutoRefreshEnabled: true });
 } catch (error) { console.warn('App Check 초기화 실패', error); }
-// 전용 시장 DB 전환을 위한 이중 접근 계층이다. 전환이 완료되기 전까지 기존
+//  전용 시장 DB 전환을 위한 이중 접근 계층이다. 전환이 완료되기 전까지 기존
 //  화면의 `db` 별칭은 공유 기본 DB를 가리킨다. 인증·통합 캐시·점검 상태처럼
 //  공유 데이터를 전용 DB로 잘못 읽지 않도록, 새 시장 reader는 전환 시점에만
-//  `stockDb`를 명시적으로 사용한다.
+// `stockDb`를 명시적으로 사용한다.
 const sharedDb  = getDatabase(app);
 const stockDb   = getDatabase(app, "https://soop-stock-market-rtdb.firebaseio.com");
 const db        = sharedDb;
-// 운영 데이터 hash 대조와 서버 writer 전환이 끝난 배포에서만 true로 변경한다.
-//  이 플래그는 전용 DB가 비어 있는 준비 단계에서 공개 시세 화면이 깨지는 것을 막는다.
+//  운영 데이터 hash 대조와 서버 writer 전환이 끝난 배포에서만 true로 변경한다.
+// 이 플래그는 전용 DB가 비어 있는 준비 단계에서 공개 시세 화면이 깨지는 것을 막는다.
 const STOCK_MARKET_DATABASE_PRIMARY = true;
 const marketDb = STOCK_MARKET_DATABASE_PRIMARY ? stockDb : sharedDb;
 // 통합 구독 callable은 고점체크용 App Check를 강제한다. 주식시장의 기존
-// Auth 세션은 유지하고, 구독 요청에만 같은 프로젝트의 고점체크 App Check 토큰을 쓴다.
+//  Auth 세션은 유지하고, 구독 요청에만 같은 프로젝트의 고점체크 App Check 토큰을 쓴다.
 const subscriptionApp = initializeApp({
     ...firebaseConfig,
     appId: '1:997788925900:web:b58db2970489bf18a3a769',
@@ -1493,12 +1493,12 @@ const subscriptionAppCheck = initializeAppCheck(subscriptionApp, {
     isTokenAutoRefreshEnabled: true,
 });
 
-//  08번 — topnav(devbar와 같은 역할) 게임 링크를 RTDB(devbarLinks, admin-center에서
+// 08번 — topnav(devbar와 같은 역할) 게임 링크를 RTDB(devbarLinks, admin-center에서
 // 관리)에서 가져와 하드코딩된 링크를 대체한다. 노드가 비어있거나 조회 실패 시
 // 기존 하드코딩된 data-game-id 링크를 그대로 둔다(목록이 통째로 사라지는 사고
-// 방지) — "개발자 방송국 바로가기"(topnav-station-btn)는 devbarLinks 대상이
-//  아니라 항상 하드코딩 그대로 유지된다. 아이콘은 이 페이지의 기존 스타일에
-// 맞춰 로컬 매핑을 쓴다(RTDB엔 순수 텍스트 label만 저장돼 다른 페이지와 공유됨).
+//  방지) — "개발자 방송국 바로가기"(topnav-station-btn)는 devbarLinks 대상이
+// 아니라 항상 하드코딩 그대로 유지된다. 아이콘은 이 페이지의 기존 스타일에
+//  맞춰 로컬 매핑을 쓴다(RTDB엔 순수 텍스트 label만 저장돼 다른 페이지와 공유됨).
 (async function () {
     const SELF_GAME_ID = 'stockMarket';
     const ICON_MAP = {
@@ -1507,8 +1507,8 @@ const subscriptionAppCheck = initializeAppCheck(subscriptionApp, {
         streamerFanPage: '👤', streamerMessenger: '💬', stockMarket: '📈'
     };
     try {
-        const snap = await get(ref(db, 'devbarLinks'));
-        const data = snap.val();
+        // 데이터 절감(2026-12-19): 바로가기 목록은 정적 메타 파일(5분마다)에서 읽는다.
+        const data = (await loadStockMeta())?.devbarLinks || null;
         if (!data) return;
         const links = Object.keys(data)
             .filter((id) => id !== SELF_GAME_ID && data[id] && data[id].url)
@@ -1568,7 +1568,7 @@ const checkProfitRankingCallable = httpsCallable(functions, 'checkProfitRanking'
 const claimDailyAttendanceCallable = httpsCallable(functions, 'claimDailyAttendance');
 const buyLotteryTicketCallable = httpsCallable(functions, 'buyLotteryTicket');
 const requestStreamerVerificationCallable = httpsCallable(functions, 'requestStreamerVerification');
-//  팬페이지와 같은 SOOP 검색 callable을 쓴다(검색 결과 저장 없음, 로그인 필요, 계정별 분당 한도).
+// 팬페이지와 같은 SOOP 검색 callable을 쓴다(검색 결과 저장 없음, 로그인 필요, 계정별 분당 한도).
 const verifySearchCallable = httpsCallable(functions, 'streamerFanPageVerifySearch');
 const logStockMarketVisitCallable = httpsCallable(functions, 'logStockMarketVisit');
 
@@ -1606,7 +1606,7 @@ const CARD_BANNER_MIN_HOLDING_QTY = 10; // 서버 CARD_BANNER_MIN_HOLDING_QTY와
 
 // ══════════════════════════════════════════════════════════════
 // 점검모드 (관리자가 관리자 페이지에서 실시간으로 켜고 끔) — LONG_MAINTENANCE와
-// 달리 코드 배포 없이 즉시 반영되고, 페이지 자체는 그대로 보여준 채 거래·홍보
+//  달리 코드 배포 없이 즉시 반영되고, 페이지 자체는 그대로 보여준 채 거래·홍보
 // 신청 등 게임 상태를 바꾸는 활동만 막는다. maintenance/{active, startAt}를
 //  구독해 켜지는 순간부터 startAt까지는 카운트다운 안내만 띄우고, startAt이
 // 지나야 실제로 활동을 차단한다.
@@ -1665,9 +1665,9 @@ onValue(ref(db, 'announcement'), (snap) => {
     banner.style.display = 'block';
 });
 
-//  거래/홍보 신청 등 "활동" 진입점에서 공통으로 호출 — 점검 중이면 안내하고 true 반환.
-// 관리자 계정은 배너는 다른 유저와 동일하게 보되(renderMaintenanceState는 그대로 두고
-// 여기서만 예외), 점검 중에도 직접 확인·테스트할 수 있도록 활동 차단에서는 제외한다.
+// 거래/홍보 신청 등 "활동" 진입점에서 공통으로 호출 — 점검 중이면 안내하고 true 반환.
+//  관리자 계정은 배너는 다른 유저와 동일하게 보되(renderMaintenanceState는 그대로 두고
+//  여기서만 예외), 점검 중에도 직접 확인·테스트할 수 있도록 활동 차단에서는 제외한다.
 function blockIfMaintenance() {
     if (!maintenanceActive) return false;
     if (isAdminUser) return false;
@@ -1691,7 +1691,7 @@ function hideMaintenanceOverlay() {
     if (overlay) overlay.style.display = 'none';
 }
 
-//  관리자 계정 로그인 여부에 따라 점검 화면 표시/스킵 결정
+// 관리자 계정 로그인 여부에 따라 점검 화면 표시/스킵 결정
 onAuthStateChanged(auth, async (user) => {
     await refreshAdminStatus(user);
     if (user && isAdminUser) {
@@ -1702,12 +1702,12 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
 
-//  로그아웃·계정 전환(합류) 등으로 auth.currentUser가 바뀌기 직전에 호출한다.
-// presence/lastSeen은 접속이 그냥 끊긴 경우 60분 유예를 두고 접속자 수에서
-// 빠지도록 일부러 즉시 지우지 않지만, 로그아웃/계정 전환은 유저의 명시적
+// 로그아웃·계정 전환(합류) 등으로 auth.currentUser가 바뀌기 직전에 호출한다.
+//  presence/lastSeen은 접속이 그냥 끊긴 경우 60분 유예를 두고 접속자 수에서
+//  빠지도록 일부러 즉시 지우지 않지만, 로그아웃/계정 전환은 유저의 명시적
 //  행동이므로 예전 uid의 presence를 바로 지워 카운트에 남지 않게 한다.
-//  startApp() 안팎 양쪽(카카오/구글 전환, Ctrl+Enter 로그아웃)에서 모두
-//  쓰므로 최상위(모듈) 스코프에 둔다.
+// startApp() 안팎 양쪽(카카오/구글 전환, Ctrl+Enter 로그아웃)에서 모두
+// 쓰므로 최상위(모듈) 스코프에 둔다.
 async function clearMyPresence() {
     if (!auth.currentUser) return;
     try {
@@ -1744,9 +1744,9 @@ let myData           = null;
 let identityData     = {};
 let marketAccountData = {};
 
-// 전환 후에는 공유 users/{uid}의 로그인·인증 정보와
-// stockMarket/accounts/{uid}의 게임자산을 이 화면 상태로만 합친다. 둘 중 하나를
-//  다른 DB에 다시 쓰지 않아 신원 데이터와 시장 원장이 섞이지 않게 한다.
+//  전환 후에는 공유 users/{uid}의 로그인·인증 정보와
+//  stockMarket/accounts/{uid}의 게임자산을 이 화면 상태로만 합친다. 둘 중 하나를
+// 다른 DB에 다시 쓰지 않아 신원 데이터와 시장 원장이 섞이지 않게 한다.
 function refreshMergedUserData() {
     const account = STOCK_MARKET_DATABASE_PRIMARY ? marketAccountData : identityData;
     myData = {
@@ -1768,7 +1768,7 @@ function isMyAccountProtected() {
 }
 
 //  ── 통합 구독 상태(2026-11-13 신청 기능 종료 — 상태 조회만 남겨 관리자·기존 구독자 출석 2배 표시에 쓴다) ──
-// 구독 원장은 고점체크·갤러리와 공유한다. 출석 2배 여부는 아래 상태가 아닌
+//  구독 원장은 고점체크·갤러리와 공유한다. 출석 2배 여부는 아래 상태가 아닌
 //  attendance.js에서 같은 원장을 다시 읽어 최종 판정한다.
 let stockSubscriptionState = {
     loaded: false,
@@ -1866,21 +1866,30 @@ let visibleStockIds    = new Set(); // 현재 실시간 구독 중인 종목 id(
 let pinnedStockIds     = new Set(); // 최상단 고정 노출 종목 id (pinnedStocks/ 실시간 구독으로 갱신)
 let intersectingStockIds = new Set(); // 지금 스크롤 뷰포트 안에 실제로 보이는 카드의 종목 id
 let alwaysSubscribedIds  = new Set(); // 뷰포트 밖이어도 항상 구독해야 하는 종목 id(보유 중 + 고정노출)
+// 데이터 절감(2026-12-19): 공개 시세는 정적 파일(1분 갱신)로 읽고, 실시간 구독은 선택 카드·열린 차트 1개씩만 한다.
+var STOCK_STATIC_BASE = 'https://storage.googleapis.com/soop-stock-market-fanpage-public/stock-market/v1/';
+var STOCK_STATIC_POLL_MS = 60000;
+var STOCK_META_POLL_MS = 150000;
+var selectedStockId = null;          // 휠·스크롤·화살표로 고른 카드(크게 표시, 실시간)
+var chartRealtimeStockId = null;     // 차트 창이 열려 있는 종목(실시간)
+var staticRealtimeAllowed = true;    // 월 사용량 예산을 넘으면 서버가 false로 내려 실시간 구독을 멈춘다
+var staticStocksLoadedAt = 0;
+var staticMetaLoadedAt = 0;
 
-//  ── 플레이타임 제한 상태 (하트비트 응답으로 갱신, 1초마다 로컬에서 카운트다운 표시) ──
+// ── 플레이타임 제한 상태 (하트비트 응답으로 갱신, 1초마다 로컬에서 카운트다운 표시) ──
 let playtimeUnlimited      = false; // 관리자 또는 계정 보호(카카오·구글·스트리머 인증) 유저
 let playtimeRemainingSec   = null;  // 서버가 마지막으로 알려준 남은 초
 let playtimeBaseLimitSec   = null;
 let playtimeLocked         = false; // 소진돼 리스너를 내린 상태인지
 let heartbeatIntervalId    = null;
 let playtimeTickIntervalId = null;
-const HEARTBEAT_INTERVAL_MS = 20000; // 서버 checkPlayQuota MAX_HEARTBEAT_GAP_SECONDS(90s)보다 충분히 짧게
+const HEARTBEAT_INTERVAL_MS = 60000; // 서버 checkPlayQuota MAX_HEARTBEAT_GAP_SECONDS(150s)보다 충분히 짧게(데이터 절감 2026-12-19, 20초→60초)
 let presenceIntervalId = null;
 const PRESENCE_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // presence/lastSeen 갱신 주기(5분) — 20초 하트비트에 얹으면 쓰기가 너무 잦아 별도 주기 사용
 const PRESENCE_GRACE_MS = 60 * 60 * 1000; // 접속 끊김 후 접속자 수에서 빠지기까지 유예 시간(60분)
 
-//  ── 스파크라인/등락률용 클라이언트 가격 이력 ──────────────────
-// 보유하지 않은 종목은 지금까지처럼 라이브 틱만 로컬에 누적(서버 저장 없음).
+// ── 스파크라인/등락률용 클라이언트 가격 이력 ──────────────────
+//  보유하지 않은 종목은 지금까지처럼 라이브 틱만 로컬에 누적(서버 저장 없음).
 // 보유 중인 종목만 예외적으로 서버(sparklines/{id})에 매매마다 저장돼 있어,
 // 새로고침 직후 딱 1회 그 값을 받아와 버퍼를 채운 뒤부터는 동일하게 라이브
 //  틱을 이어붙인다 — 전체 종목이 아니라 "내 보유 종목"만 대상이라 다운로드
@@ -1909,16 +1918,15 @@ async function seedSparklines(ids) {
     await Promise.all(idsToSeed.map(async (id) => {
         seededSparklineIds.add(id); // 실패해도 매번 재시도하지 않도록 먼저 마킹(다음 접속 때 재시도됨)
         try {
-            const snap = await get(ref(marketDb, `sparklines/${id}`));
-            const arr = snap.val();
+            const arr = staticSparklines[id] || null; // 정적 파일의 미니차트(데이터 절감, 2026-12-19)
             //  그 사이 라이브 틱으로 실제 이력(2개 이상)이 쌓였으면 서버 이력(과거)으로
-            // 덮어쓰지 않는다 — 최초 로드 시 recordPriceTick이 현재가 1개짜리 배열을
+            //  덮어쓰지 않는다 — 최초 로드 시 recordPriceTick이 현재가 1개짜리 배열을
             // 먼저 만들어두므로, length<2는 "아직 진짜 이력이 없다"는 뜻이라 덮어써도 된다.
             if (Array.isArray(arr) && arr.length && (!priceHistoryBuffer[id] || priceHistoryBuffer[id].length < 2)) {
                 priceHistoryBuffer[id] = arr.slice(-PRICE_HISTORY_MAX);
             }
         } catch (e) {
-            //  실패해도 무시 — 이후 라이브 틱만으로 계속 그려짐
+            // 실패해도 무시 — 이후 라이브 틱만으로 계속 그려짐
         }
     }));
     return true;
@@ -1926,8 +1934,8 @@ async function seedSparklines(ids) {
 
 //  관리자면 전체 종목, 아니면 보유 종목만 대상으로 스파크라인을 채운다.
 // 최초 로그인 시뿐 아니라 세션 도중 신규 매수한 종목(보유자)이나 stocks/
-// 최초 로드가 이 시점 이후 끝나는 경우(관리자)에도 각 호출 지점에서 다시
-//  불려 자동으로 채워진다 — seededSparklineIds가 중복 조회를 막아준다.
+//  최초 로드가 이 시점 이후 끝나는 경우(관리자)에도 각 호출 지점에서 다시
+// 불려 자동으로 채워진다 — seededSparklineIds가 중복 조회를 막아준다.
 function seedSparklinesForCurrentUser(stocks) {
     const isAdmin = isAdminUser;
     const ids = isAdmin
@@ -1944,9 +1952,9 @@ function getChangePercent(id) {
     return (((buf[buf.length - 1] - buf[0]) / buf[0]) * 100).toFixed(2);
 }
 
-// (차트 모달 상태는 js/chartModal.js로 이동 — initChartModal() 내부 클로저)
+//  (차트 모달 상태는 js/chartModal.js로 이동 — initChartModal() 내부 클로저)
 
-//  ── 사운드 ──────────────────────────────────────────────────
+// ── 사운드 ──────────────────────────────────────────────────
 // 사운드 종류별로 각자 음소거/볼륨을 따로 조절할 수 있다. 각 효과음의
 //  "원래 설계 볼륨"(baseVolume)은 그대로 두고, 유저가 그 사운드에 대해
 // 고른 배율(0~1, 음소거 시 0)을 곱해서 최종 볼륨을 정한다.
@@ -2071,37 +2079,40 @@ function playHoverSound() {
     sound.play().catch(() => {});
 }
 
-// ── rankings/top5 구독 (읽기 전용 — 갱신은 서버 trade 함수가 처리) ──
+//  ── rankings/top5 구독 (읽기 전용 — 갱신은 서버 trade 함수가 처리) ──
 
-onValue(ref(marketDb, 'rankings/top5'), (snap) => {
-    if (!snap.exists()) {
+function applyMetaRankings(items) {
+    if (!Array.isArray(items) || !items.length) {
         const rankDiv = document.getElementById('top-rankers');
         if (rankDiv) rankDiv.innerHTML = `<span style="color:var(--text-sub);font-size:12px;">집계 데이터 없음</span>`;
         return;
     }
-    renderRankingFromCache(snap.val().items || []);
-});
+    renderRankingFromCache(items);
+}
 
-// ── pinnedStocks 구독 (최상단 고정 노출 종목 id 집합 — 상시 실시간 유지) ──
-//  종목 자체가 top100 가격순위 밖에 있어도 고정 노출은 항상 보여야 하므로,
-//  이 id 목록만 별도로 가볍게 구독해 resyncSubscriptions()의 "항상 구독"
+//  ── pinnedStocks 구독 (최상단 고정 노출 종목 id 집합 — 상시 실시간 유지) ──
+// 종목 자체가 top100 가격순위 밖에 있어도 고정 노출은 항상 보여야 하므로,
+// 이 id 목록만 별도로 가볍게 구독해 resyncSubscriptions()의 "항상 구독"
 //  대상에 포함시킨다.
-onValue(ref(marketDb, 'pinnedStocks'), (snap) => {
-    pinnedStockIds = new Set(snap.exists() ? Object.keys(snap.val()) : []);
-    updateUI(true);
-});
+function applyMetaPinned(ids) {
+    const next = new Set(Array.isArray(ids) ? ids : []);
+    const same = next.size === pinnedStockIds.size && [...next].every((id) => pinnedStockIds.has(id));
+    pinnedStockIds = next;
+    if (!same) updateUI(true);
+}
 
-// ── lastUnfreezeEvent 구독 (동결 해제 공지 — 닉네임 등 개인정보는 담지 않음) ──
-// 페이지를 연 시점 이후에 발생한 이벤트만 알림으로 띄운다(과거 이벤트가
-//  접속 직후 다시 뜨는 것 방지).
+//  ── lastUnfreezeEvent 구독 (동결 해제 공지 — 닉네임 등 개인정보는 담지 않음) ──
+//  페이지를 연 시점 이후에 발생한 이벤트만 알림으로 띄운다(과거 이벤트가
+// 접속 직후 다시 뜨는 것 방지).
 const pageLoadTime = Date.now();
-onValue(ref(marketDb, 'lastUnfreezeEvent'), (snap) => {
-    if (!snap.exists()) return;
-    const event = snap.val();
-    if (!event.at || event.at <= pageLoadTime) return;
+var lastUnfreezeAlertAt = 0;
+function applyMetaUnfreeze(event) {
+    if (!event) return;
+    if (!event.at || event.at <= pageLoadTime || event.at <= lastUnfreezeAlertAt) return;
+    lastUnfreezeAlertAt = event.at;
     const methodText = event.method === 'donation' ? '방송 후원' : '게임자산';
     alert(`🥶 "${event.stockName}" 종목의 거래 동결이 ${methodText}(으)로 해제됐습니다!\n선착순 유저에게 ${event.rewardAmount.toLocaleString()}원이 지급됐습니다.`);
-});
+}
 
 //  ── 🎟️ 복권함 구독 + 구매/긁기 ───────────────────────────────
 let latestLotteryPool = null;
@@ -2173,15 +2184,15 @@ function showPurchasedLottery(result) {
     if (result.free) refreshLotteryAvailability().catch(() => {});
 }
 
-onValue(ref(marketDb, 'lottery/pool'), (snap) => {
-    latestLotteryPool = snap.val();
+function applyMetaLotteryPool(pool) {
+    latestLotteryPool = pool;
     const el = document.getElementById('lottery-pool-amount');
     if (el) el.innerText = (latestLotteryPool || 0).toLocaleString() + '원';
     const modalEl = document.getElementById('lottery-modal-pool');
     if (modalEl) modalEl.innerText = (latestLotteryPool || 0).toLocaleString() + '원';
-});
+}
 
-//  ── 🏆 복권 당첨 이력(공개): 회차·시각·실수령금만 저장된다 ──────────
+// ── 🏆 복권 당첨 이력(공개): 회차·시각·실수령금만 저장된다 ──────────
 const LOTTERY_HISTORY_PAGE = 20;
 let lotteryHistoryLimit = LOTTERY_HISTORY_PAGE;
 let lotteryHistoryUnsub = null;
@@ -2254,11 +2265,12 @@ window.startLotteryHistory = function() {
     if (lotteryHistoryUnsub) { lotteryHistoryUnsub(); lotteryHistoryUnsub = null; }
     lotteryHistoryState = 'loading';
     renderLotteryHistory();
-    lotteryHistoryUnsub = onValue(query(ref(marketDb, 'lotteryWinHistory'), orderByChild('at'), limitToLast(lotteryHistoryLimit)), (snap) => {
-        lotteryHistoryWins = lotteryWinsFromSnapshot(snap);
+    // 데이터 절감(2026-12-19): 당첨 이력은 정적 메타 파일(최근 50건)에서 보여 준다.
+    loadStockMeta().then(() => {
+        lotteryHistoryWins = (staticLotteryWins || []).slice(0, lotteryHistoryLimit);
         lotteryHistoryState = 'ready';
         renderLotteryHistory();
-    }, () => { lotteryHistoryState = 'error'; renderLotteryHistory(); });
+    }).catch(() => { lotteryHistoryState = 'error'; renderLotteryHistory(); });
 };
 window.loadMoreLotteryHistory = function() {
     const more = document.getElementById('lottery-history-more');
@@ -2282,19 +2294,20 @@ function showLotteryWinToast(prizeAmount) {
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), 10000);
 }
-// 항상 최신 1건만 구독해 바 요약과 새 당첨 토스트를 처리한다.
-onValue(query(ref(marketDb, 'lotteryWinHistory'), orderByChild('at'), limitToLast(1)), (snap) => {
-    const wins = lotteryWinsFromSnapshot(snap);
-    lotteryLatestWin = wins[0] || null;
+//  항상 최신 1건만 구독해 바 요약과 새 당첨 토스트를 처리한다.
+var staticLotteryWins = [];
+function applyMetaLotteryWins(wins) {
+    staticLotteryWins = Array.isArray(wins) ? wins : [];
+    lotteryLatestWin = staticLotteryWins[0] || null;
     renderLotteryWinChip();
     const win = lotteryLatestWin;
-    //  접속 시점 이전 당첨은 알리지 않고, 같은 회차는 한 번만 알린다.
+    // 접속 시점 이전 당첨은 알리지 않고, 같은 회차는 한 번만 알린다.
     if (!lotteryWinToastReady) { lotteryWinToastReady = true; if (win) lotteryLastToastSeq = win.seq; return; }
     if (!win || win.at <= pageLoadTime || win.seq <= lotteryLastToastSeq) return;
     lotteryLastToastSeq = win.seq;
     // 본인 구매 결과 화면과 겹치지 않도록 결과 반영을 잠깐 기다린 뒤 판단한다.
     setTimeout(() => { if (!currentLotteryTicket?.won) showLotteryWinToast(win.prizeAmount); }, 2000);
-}, () => { lotteryLatestWin = null; const chip = document.getElementById('lottery-win-chip'); if (chip) chip.innerText = '🏆 당첨 이력 보기'; });
+}
 setInterval(renderLotteryWinChip, 60000);
 
 window.switchLotteryTab = function(tab) {
@@ -2385,7 +2398,7 @@ window.buyLotteryTicket = async function() {
     }
 };
 
-// 긁을 때마다 칸 중심에서 작은 원형 파티클이 톡 터지며 흩어지는 연출.
+//  긁을 때마다 칸 중심에서 작은 원형 파티클이 톡 터지며 흩어지는 연출.
 // 라이브러리 없이 순수 CSS 애니메이션 + 짧은 타이머로 DOM에서 정리한다.
 function spawnLotteryParticles(cell, lucky) {
     cell.style.position = 'relative';
@@ -2444,7 +2457,7 @@ function renderRankingFromCache(items) {
     `).join('');
 }
 
-//  ── 보유 주식 클릭 → 검색창 연동 ────────────────────────────
+// ── 보유 주식 클릭 → 검색창 연동 ────────────────────────────
 document.getElementById('my-stocks-list').addEventListener('click', (e) => {
     const item = e.target.closest('.my-stock-item');
     if (item) {
@@ -2464,7 +2477,7 @@ window.closeMyStocksPanel = function() {
     document.querySelector('.my-stocks-backdrop')?.classList.remove('open');
 };
 
-//  ── 내 보유 주식 패널 ────────────────────────────────────────
+// ── 내 보유 주식 패널 ────────────────────────────────────────
 function renderMyPortfolio() {
     const portfolioDiv       = document.getElementById('my-stocks-list');
     const totalAssetsDisplay = document.getElementById('total-assets');
@@ -2518,7 +2531,7 @@ function selectStockForSearch(stockName) {
     }
 }
 
-// ── UI 갱신 ──────────────────────────────────────────────────
+//  ── UI 갱신 ──────────────────────────────────────────────────
 function updateUI(isFullRender = true) {
     const cashDisplay = document.getElementById('my-cash');
     const overlay     = document.getElementById('intro-overlay');
@@ -2534,7 +2547,7 @@ function updateUI(isFullRender = true) {
         if (!sigOpeningStarted) {
             sigOpeningStarted = true;
             // 로그인/초기 종목 렌더링 인트로가 먼저 사라진 뒤 시그니처를 시작해,
-            // 로딩 화면과 오프닝이 겹치지 않게 한다.
+            //  로딩 화면과 오프닝이 겹치지 않게 한다.
             setTimeout(() => {
                 if (window.ojmMaybeShowBootSplash) window.ojmMaybeShowBootSplash(() => {});
             }, 550);
@@ -2602,8 +2615,8 @@ onAuthStateChanged(auth, async (user) => {
     if (auth.currentUser?.uid !== user?.uid) return;
     if (user) {
         userUID = user.uid;
-        //  통합 캐시 원장 전체가 아닌 본인 balanceCash 숫자만 실시간 구독한다.
-        // 충전 탭에서 관리자가 승인하면 열린 신청 모달의 버튼·안내가 즉시 갱신된다.
+        // 통합 캐시 원장 전체가 아닌 본인 balanceCash 숫자만 실시간 구독한다.
+        //  충전 탭에서 관리자가 승인하면 열린 신청 모달의 버튼·안내가 즉시 갱신된다.
         walletBalanceUnsubscribe = onValue(ref(db, `gameSeriesWallet/accounts/${userUID}/balanceCash`), (snapshot) => {
             if (auth.currentUser?.uid !== userUID) return;
             window.dispatchEvent(new CustomEvent('stock-wallet-balance-change', {
@@ -2627,14 +2640,13 @@ onAuthStateChanged(auth, async (user) => {
         try {
             //  유저별 전용 노드에 접속 표시 — 접속이 끊겨도 즉시 지우지 않고
             //  lastSeen만 남겨서, 접속자 수 집계 시 PRESENCE_GRACE_MS(60분)
-            // 이내면 계속 접속자로 카운트한다(끊김 즉시 감소 방지).
+            //  이내면 계속 접속자로 카운트한다(끊김 즉시 감소 방지).
             const myPresenceRef = ref(db, `presence/stockMarket/${userUID}`);
             await set(myPresenceRef, { lastSeen: Date.now() });
             startPresenceRefreshLoop();
 
-            const el = document.getElementById('online-count');
-            const presenceResult = await getStockMarketPresenceCountCallable();
-            if (el) el.innerText = Number(presenceResult.data?.count || 0).toLocaleString();
+            // 접속자 수는 정적 메타 파일(5분마다)에서 보여 준다(데이터 절감, 2026-12-19).
+            loadStockMeta().catch(() => {});
         } catch (e) {
             const el = document.getElementById('online-count');
             if (el) el.innerText = '?';
@@ -2660,8 +2672,8 @@ onAuthStateChanged(auth, async (user) => {
             }
 
             // 인증 스트리머 접속 알림 - onValue는 잔고 변동 등으로 여러 번 다시
-            //  불릴 수 있어서, 플래그로 페이지 로드당 한 번만 서버를 호출한다.
-            //  실제로 알림을 보낼지(하루 한 번 제한 등)는 서버가 판단한다.
+            // 불릴 수 있어서, 플래그로 페이지 로드당 한 번만 서버를 호출한다.
+            // 실제로 알림을 보낼지(하루 한 번 제한 등)는 서버가 판단한다.
             if (myData.streamerVerified && !stockVisitLogged) {
                 stockVisitLogged = true;
                 logStockMarketVisitCallable().catch(() => {});
@@ -2680,11 +2692,11 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
 
-//  ══════════════════════════════════════════════════════════════
-// 플레이타임 제한 — 서버에 주기적으로 하트비트를 보내 이용시간을 알리고,
-// 소진되면 클라이언트가 스스로 실시간 구독을 모두 해제해 비용을 줄인다.
-// 탭이 백그라운드일 땐 하트비트/구독을 모두 멈춰 "보고 있는 시간"만 차감한다.
 // ══════════════════════════════════════════════════════════════
+//  플레이타임 제한 — 서버에 주기적으로 하트비트를 보내 이용시간을 알리고,
+//  소진되면 클라이언트가 스스로 실시간 구독을 모두 해제해 비용을 줄인다.
+// 탭이 백그라운드일 땐 하트비트/구독을 모두 멈춰 "보고 있는 시간"만 차감한다.
+//  ══════════════════════════════════════════════════════════════
 
 function todayKeyKST() {
     const kst = new Date(Date.now() + 9 * 3600 * 1000);
@@ -2740,7 +2752,7 @@ function startPlaytimeTick() {
 function lockPlaytimeExpired() {
     if (playtimeLocked) return;
     playtimeLocked = true;
-    // 실제 비용 절감의 핵심 — 화면에 떠 있는 모든 실시간 구독을 내린다.
+    //  실제 비용 절감의 핵심 — 화면에 떠 있는 모든 실시간 구독을 내린다.
     Object.keys(stockSubscriptions).forEach(id => unsubscribeStock(id));
     stockSubscriptions = {};
     visibleStockIds    = new Set();
@@ -2759,9 +2771,9 @@ window.showPlayTimeExpired = function() {
 };
 
 //  테스트 기간에는 플레이 시간 충전(유료)을 원칙적으로 막되, 로그인(계정
-//  보호) 유저에 한해 하루 1회·1시간만 예외로 허용한다(서버가 최종 검증).
+// 보호) 유저에 한해 하루 1회·1시간만 예외로 허용한다(서버가 최종 검증).
 // myData가 나중에 채워지므로, 이용시간 표시가 갱신될 때마다(updatePlaytimeDisplay)
-//  함께 재평가한다 — 페이지 로드 시점의 한 번짜리 체크로는 로그인 여부를 반영 못 함.
+// 함께 재평가한다 — 페이지 로드 시점의 한 번짜리 체크로는 로그인 여부를 반영 못 함.
 function isPlaytimeTestPeriodExempt() {
     return isMyAccountProtected() || isAdminUser;
 }
@@ -2776,14 +2788,15 @@ function unlockPlaytimeIfNeeded() {
 
 let adminSnapshotTakenThisLoad = false;
 
+var heartbeatUnlimitedConfirmed = false;
 async function runHeartbeat() {
     if (isAdminUser) {
         playtimeUnlimited = true;
         updatePlaytimeDisplay();
         //  이용시간 체크는 관리자에게 필요 없지만, 서버 heartbeat 안에 있는
-        //  "최근 7일 자산 변동" 스냅샷 기록은 관리자 계정에도 필요하다.
+        // "최근 7일 자산 변동" 스냅샷 기록은 관리자 계정에도 필요하다.
         // 매 20초 하트비트마다 부르면 낭비이므로(스냅샷은 서버에서 하루 1회로
-        // 제한됨) 페이지 로드당 1회만 호출해 그날 기록을 남긴다.
+        //  제한됨) 페이지 로드당 1회만 호출해 그날 기록을 남긴다.
         if (!adminSnapshotTakenThisLoad) {
             adminSnapshotTakenThisLoad = true;
             try { await heartbeatCallable(); } catch (e) { /* 다음 로드 때 재시도 */ }
@@ -2791,9 +2804,11 @@ async function runHeartbeat() {
         return;
     }
     try {
+        if (playtimeUnlimited && heartbeatUnlimitedConfirmed) return; // 무제한 계정은 확인 후 더 부르지 않는다(데이터 절감)
         const result = await heartbeatCallable();
         const { unlimited, allowed, remainingSeconds, baseLimitSeconds } = result.data;
         playtimeUnlimited = !!unlimited;
+        heartbeatUnlimitedConfirmed = !!unlimited;
         if (!unlimited) {
             playtimeRemainingSec = remainingSeconds;
             playtimeBaseLimitSec = baseLimitSeconds;
@@ -2820,12 +2835,12 @@ function startHeartbeatLoop() {
     startPresenceRefreshLoop();
 }
 
-//  presence/stockMarket/{uid}의 lastSeen을 주기적으로 갱신 — 탭이 보이는 동안만
-// 돌며(백그라운드 시 하트비트와 함께 정지), 접속자 수 집계가 60분
+// presence/stockMarket/{uid}의 lastSeen을 주기적으로 갱신 — 탭이 보이는 동안만
+//  돌며(백그라운드 시 하트비트와 함께 정지), 접속자 수 집계가 60분
 // 유예 안에서 "아직 접속 중"으로 인식하도록 유지한다.
 function refreshMyPresence() {
     if (!userUID) return;
-    //  접속 표시에는 lastSeen만 갱신한다.
+    // 접속 표시에는 lastSeen만 갱신한다.
     update(ref(db, `presence/stockMarket/${userUID}`), { lastSeen: Date.now() }).catch(() => {});
 }
 function startPresenceRefreshLoop() {
@@ -2836,7 +2851,7 @@ function stopPresenceRefreshLoop() {
     if (presenceIntervalId) { clearInterval(presenceIntervalId); presenceIntervalId = null; }
 }
 
-// 탭이 백그라운드로 가면 하트비트·구독을 모두 멈추고, 다시 보이면 재개한다.
+//  탭이 백그라운드로 가면 하트비트·구독을 모두 멈추고, 다시 보이면 재개한다.
 document.addEventListener('visibilitychange', () => {
     if (!userUID) return;
     if (document.hidden) {
@@ -2850,7 +2865,7 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-// ── 플레이 시간 충전 모달 (게임머니로 자기서비스 즉시 충전) ──
+//  ── 플레이 시간 충전 모달 (게임머니로 자기서비스 즉시 충전) ──
 function estimateTotalAssetsClient() {
     const cash = myData?.cash || 0;
     const stockValue = Object.entries(myData?.stocks || {}).reduce((sum, [id, pos]) => {
@@ -2861,10 +2876,10 @@ function estimateTotalAssetsClient() {
     return cash + stockValue;
 }
 
-//  2026-07-12: 한 번의 결제로 여러 시간을 몰아 사면 할증까지 겹쳐 총자산의
+// 2026-07-12: 한 번의 결제로 여러 시간을 몰아 사면 할증까지 겹쳐 총자산의
 // 100%를 훌쩍 넘는 금액이 빠져나갈 수 있어(예: 12시간 한 번에 사면 기준
-// 단가 합만 총자산의 170%), 서버가 1회 요청당 1시간으로 제한한다(MAX_
-//  PLAYTIME_BUY_HOURS=1). 클라이언트도 항상 hours=1을 고정 전송한다.
+//  단가 합만 총자산의 170%), 서버가 1회 요청당 1시간으로 제한한다(MAX_
+// PLAYTIME_BUY_HOURS=1). 클라이언트도 항상 hours=1을 고정 전송한다.
 function updatePlaytimeCostEstimate() {
     const estEl = document.getElementById('playtime-cost-estimate');
     if (!estEl) return;
@@ -2912,12 +2927,17 @@ window.buyPlayTime = async function() {
 
 //  ══════════════════════════════════════════════════════════════
 // 분봉 차트 모달 — 별도 모듈(js/chartModal.js)로 분리 (읽기 전용 의존성만
-// 있어 안전하게 분리 가능한 범위였음). getAllStocks/getChangePercent를
-//  접근자로 넘겨 allStocks 재할당 이후에도 항상 최신값을 참조하게 한다.
+//  있어 안전하게 분리 가능한 범위였음). getAllStocks/getChangePercent를
+// 접근자로 넘겨 allStocks 재할당 이후에도 항상 최신값을 참조하게 한다.
 // ══════════════════════════════════════════════════════════════
-const { closeChartModal, getCurrentStockId } = initChartModal({ db: marketDb, getAllStocks: () => allStocks, getChangePercent, getChartBanners: httpsCallable(functions, 'getSharedChartBanners') });
+const { closeChartModal, getCurrentStockId } = initChartModal({ db: marketDb, getAllStocks: () => allStocks, getChangePercent, getChartBanners: async () => {
+    //  데이터 절감(2026-12-19): 차트 배너는 공개 메타 파일에서 받는다. 메타가 아직 없을 때만 서버에 묻는다.
+    const meta = await loadStockMeta().catch(() => null);
+    if (meta && Array.isArray(meta.chartBanners)) return { data: { banners: meta.chartBanners } };
+    return httpsCallable(functions, 'getSharedChartBanners')();
+} });
 
-//  ── 거래 함수 ────────────────────────────────────────────────
+// ── 거래 함수 ────────────────────────────────────────────────
 // 가격 계산·잔고 검증·기록은 전부 Cloud Function(trade)이 서버에서 처리한다.
 //  (클라이언트는 stocks/users를 직접 쓸 수 없도록 database.rules.json에서 막혀 있음)
 window.trade = async function (id, type, qty = 1) {
@@ -2933,8 +2953,8 @@ window.trade = async function (id, type, qty = 1) {
     if (isTrading) return;
     if (!userUID || !myData) return alert("데이터 로딩 중입니다. 잠시 후 다시 시도해주세요.");
 
-    // 종목 카드 배너 홀더 본인이 이 매도로 10주 미만이 되면, 자동 삭제되기
-    // 전에 미리 경고하고 취소할 기회를 준다(서버는 경고 없이 그대로 삭제함).
+    //  종목 카드 배너 홀더 본인이 이 매도로 10주 미만이 되면, 자동 삭제되기
+    //  전에 미리 경고하고 취소할 기회를 준다(서버는 경고 없이 그대로 삭제함).
     if (type === 'sell') {
         const stock = allStocks.find(s => s.id === id);
         if (stock?.cardBannerHolderUid === userUID) {
@@ -2954,8 +2974,11 @@ window.trade = async function (id, type, qty = 1) {
     updateUI(false);
 
     try {
-        const result = await tradeCallable({ stockId: id, type, qty });
-        const { cash, position } = result.data;
+        const seen = allStocks.find(s => s.id === id);
+        setSelectedStock(id, { scroll: false });
+        const result = await tradeCallable({ stockId: id, type, qty, seenPrice: seen?.price || undefined });
+        const { cash, position, stock } = result.data;
+        if (stock && Number.isFinite(stock.price)) applyLiveStockPrice(stock.id, stock.price, stock.volume);
 
         if (!myData.stocks) myData.stocks = {};
         myData.cash       = cash;
@@ -2969,7 +2992,11 @@ window.trade = async function (id, type, qty = 1) {
 
     } catch (error) {
         const message = error?.message || "거래 중 오류가 발생했습니다.";
-        if (message.includes('이용 시간이 모두 소진')) {
+        const moved = error?.details?.reason === 'PRICE_MOVED' ? error.details.stock : null;
+        if (moved && Number.isFinite(moved.price)) {
+            applyLiveStockPrice(moved.id, moved.price, moved.volume);
+            alert(`가격이 바뀌었어요 — 현재가 ${moved.price.toLocaleString()}원\n확인하고 다시 거래해 주세요.`);
+        } else if (message.includes('이용 시간이 모두 소진')) {
             window.showPlayTimeExpired();
         } else {
             alert(message);
@@ -2982,9 +3009,9 @@ window.trade = async function (id, type, qty = 1) {
     }
 };
 
-//  ══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // 홍보성 셀프 신청 5종 — 별도 모듈(js/promotions.js)로 분리 (myData/
-// allStocks를 읽기만 하고 재할당하지 않는 단방향 의존성이라 안전하게
+//  allStocks를 읽기만 하고 재할당하지 않는 단방향 의존성이라 안전하게
 //  분리 가능한 범위였음).
 //  ══════════════════════════════════════════════════════════════
 initPromotions({
@@ -3019,10 +3046,10 @@ initAssetHistory({
     getAllStocks: () => allStocks,
 });
 
-//  window.confirm() 대체 — 팝업 로그인 직후처럼 브라우저가 "이 탭이 활성
-// 상태가 아니다"로 오판하는 타이밍에 네이티브 confirm()을 부르면 크롬이
+// window.confirm() 대체 — 팝업 로그인 직후처럼 브라우저가 "이 탭이 활성
+//  상태가 아니다"로 오판하는 타이밍에 네이티브 confirm()을 부르면 크롬이
 // 다이얼로그를 아예 띄우지도 않고 조용히 억제해버리는 문제가 있다. 이
-//  커스텀 모달은 그냥 HTML이라 이 억제 규칙의 대상이 아니다.
+// 커스텀 모달은 그냥 HTML이라 이 억제 규칙의 대상이 아니다.
 function confirmModal(message) {
     return new Promise((resolve) => {
         const modal   = document.getElementById('app-confirm-modal');
@@ -3075,7 +3102,7 @@ function updateAccountProtectionUI() {
     if (!btn || !badge || !note) return;
 
     // 관리자(구글) 계정으로 로그인 중이면 보호 유도 UI는 의미가 없으니
-    //  숨기고, 이미 구글로 연동돼있다는 배지만 보여준다.
+    // 숨기고, 이미 구글로 연동돼있다는 배지만 보여준다.
     if (isAdminUser) {
         btn.style.display   = 'none';
         note.style.display  = 'none';
@@ -3158,7 +3185,7 @@ window.claimDailyAttendance = async function() {
         const { streak, reward } = result.data;
         const doubled = result.data?.doubled === true;
         alert(`${doubled ? '✨ 2배 출석' : '🎁 출석 보상'} ${streak}일차 ${reward.toLocaleString()}원을 받았어요!\n내일 또 오시면 ${streak >= 7 ? '1일차부터 다시' : (streak + 1) + '일차'} 보상이 기다려요.`);
-        // 실제 UI 갱신은 users/{uid} 실시간 구독이 처리한다.
+        //  실제 UI 갱신은 users/{uid} 실시간 구독이 처리한다.
     } catch (e) {
         alert(e?.message || '출석 보상을 받는 중 오류가 발생했습니다.');
         if (btn) btn.disabled = false;
@@ -3167,7 +3194,7 @@ window.claimDailyAttendance = async function() {
 
 // ── 도전과제 (functions/common.js의 ACHIEVEMENTS와 반드시 동일하게 유지) ──
 // 현금 보상 없이 기록만 남기는 배지라 서버 조회 없이 myData.achievements를
-//  그대로 렌더링한다(이미 실시간 구독 중인 users/{uid} 안에 포함돼 있음).
+// 그대로 렌더링한다(이미 실시간 구독 중인 users/{uid} 안에 포함돼 있음).
 const ACHIEVEMENT_DEFS = [
     { id: "first_trade",       icon: "🎉", label: "첫 매매",        desc: "종목을 처음으로 매수 또는 매도했어요" },
     { id: "trade_10",          icon: "📈", label: "매매의 정석",    desc: "누적 매매 10회를 달성했어요" },
@@ -3237,8 +3264,8 @@ window.loginWithKakao = function() {
     }
     Kakao.Auth.login({
         // 서버는 계정 식별에 카카오 고유 ID만 사용하고 닉네임/프로필은 전혀
-        // 쓰지 않는다 — 스트리머 등 실명 노출을 꺼리는 유저의 진입장벽을
-        //  낮추기 위해 프로필 동의 항목은 아예 요청하지 않는다.
+        //  쓰지 않는다 — 스트리머 등 실명 노출을 꺼리는 유저의 진입장벽을
+        // 낮추기 위해 프로필 동의 항목은 아예 요청하지 않는다.
         success: async (authObj) => {
             try {
                 const result = await linkKakaoAccountCallable({ kakaoAccessToken: authObj.access_token });
@@ -3247,9 +3274,9 @@ window.loginWithKakao = function() {
                     await clearMyPresence(); // 지금 이 기기의 익명 uid presence를 먼저 정리 — 접속자 수 orphan 방지
                     await signInWithCustomToken(auth, result.data.customToken);
                     alert('✅ 이제 이 기기에서도 같은 계정을 이어서 쓸 수 있어요.');
-                    //  계정이 중간에 바뀌면 앱이 메모리에 들고 있던 상태(uid,
-                    // 구독 등)가 예전 걸 그대로 참조해 화면이 갱신되지 않는다 —
-                    // 새로고침으로 전체 상태를 새 계정 기준으로 다시 초기화한다.
+                    // 계정이 중간에 바뀌면 앱이 메모리에 들고 있던 상태(uid,
+                    //  구독 등)가 예전 걸 그대로 참조해 화면이 갱신되지 않는다 —
+                    //  새로고침으로 전체 상태를 새 계정 기준으로 다시 초기화한다.
                     window.location.reload();
                 } else if (result.data.action === 'linked') {
                     alert('✅ 카카오 연동 완료! 이제 이 계정의 자산은 안전하게 보호되고, 복권·출석 보상도 이용할 수 있어요.');
@@ -3266,18 +3293,18 @@ window.loginWithKakao = function() {
     });
 };
 
-//  구글은 Firebase 기본 제공자라 카카오처럼 별도 API 왕복 검증이 필요 없다.
+// 구글은 Firebase 기본 제공자라 카카오처럼 별도 API 왕복 검증이 필요 없다.
 //
-//  authDomain(soop-stock-market.firebaseapp.com)이 실제 서비스 도메인
+// authDomain(soop-stock-market.firebaseapp.com)이 실제 서비스 도메인
 //  (neezu-crypto.github.io)과 달라서, 최신 Safari/Chrome/Firefox의 크로스
-// 사이트 저장소 차단 정책 때문에 signInWithRedirect/linkWithRedirect가
-// 브라우저 전반에서 조용히 실패하는 문제를 겪었다(Firebase 공식 문서
+//  사이트 저장소 차단 정책 때문에 signInWithRedirect/linkWithRedirect가
+//  브라우저 전반에서 조용히 실패하는 문제를 겪었다(Firebase 공식 문서
 // "Redirect best practices"에도 명시된 문제 — 근본 해결책은 authDomain을
 // 실제 서비스 도메인과 일치시키는 것인데, GitHub Pages는 Firebase의 동적
 // 인증 핸들러 경로(/__/auth/handler)를 서빙할 수 없어 구조적으로 불가능
-//  하다). 그래서 Firebase가 공식 대안으로 제시하는 linkWithPopup으로
-//  되돌렸다 — 페이지 전체가 이동하지 않고 팝업 안에서 인증이 끝나므로
-// 리다이렉트보다 크로스 사이트 저장소 문제에 덜 취약하다.
+// 하다). 그래서 Firebase가 공식 대안으로 제시하는 linkWithPopup으로
+// 되돌렸다 — 페이지 전체가 이동하지 않고 팝업 안에서 인증이 끝나므로
+//  리다이렉트보다 크로스 사이트 저장소 문제에 덜 취약하다.
 window.loginWithGoogle = async function() {
     try {
         await linkWithPopup(auth.currentUser, provider);
@@ -3289,19 +3316,19 @@ window.loginWithGoogle = async function() {
             if (!(await confirmModal('🔗 이미 보호된 계정을 발견했어요!\n이 기기에서도 같은 자산으로 이어서 플레이할까요?\n(이 기기에서 지금까지 익명으로 쌓은 기록은 함께 옮겨지지 않아요)'))) return;
             try {
                 //  linkWithPopup의 already-in-use 에러가 돌려주는 credential을
-                //  signInWithCredential에 그대로 재사용하면 Firebase Auth SDK
+                // signInWithCredential에 그대로 재사용하면 Firebase Auth SDK
                 //  내부(mfa_error.ts)의 알려진 버그로 "undefined의
-                // _getIdTokenResponse를 읽을 수 없음" 오류가 난다(SDK 자체의
-                // 미해결 이슈, 브라우저 무관하게 발생). credential을 재사용하는
+                //  _getIdTokenResponse를 읽을 수 없음" 오류가 난다(SDK 자체의
+                //  미해결 이슈, 브라우저 무관하게 발생). credential을 재사용하는
                 // 대신, 관리자 Ctrl+Enter 로그인과 동일하게 검증된 signInWithPopup
-                //  을 한 번 더 호출해 새로 인증받는 방식으로 이 버그를 피한다.
+                // 을 한 번 더 호출해 새로 인증받는 방식으로 이 버그를 피한다.
                 await clearMyPresence(); // 지금 이 기기의 익명 uid presence를 먼저 정리 — 접속자 수 orphan 방지
                 await signInWithPopup(auth, provider);
                 await linkGoogleAccountCallable();
                 alert('✅ 이제 이 기기에서도 같은 계정을 이어서 쓸 수 있어요.');
                 // 계정이 중간에 바뀌면 앱이 메모리에 들고 있던 상태(uid, 구독 등)가
-                // 예전 걸 그대로 참조해 화면이 갱신되지 않는다 — 새로고침으로 전체
-                //  상태를 새 계정 기준으로 다시 초기화한다.
+                //  예전 걸 그대로 참조해 화면이 갱신되지 않는다 — 새로고침으로 전체
+                // 상태를 새 계정 기준으로 다시 초기화한다.
                 window.location.reload();
             } catch (e2) {
                 console.error('[google-login] 계정 전환용 signInWithPopup 실패', e2?.code, e2?.message, e2);
@@ -3324,7 +3351,7 @@ window.loginWithGoogle = async function() {
 //  ── 시리즈 공통 로그인 창(series-kit login-modal, 2026-11-28) ──
 // 계정 보호(카카오·구글)·스트리머 인증을 공통 창 하나로 연다. 위의 옛 함수·창은 이 아래에서 덮어써 쓰지 않는다.
 // 화면 SDK가 10.7.0이라 같은 판본의 함수를 넘긴다. 다른 계정으로 전환하기 전에 지금 접속 표시를 정리하고,
-// 전환 뒤에는 새로고침한다. 같은 계정 연결·인증은 myData 구독으로 반영되므로 표시만 갱신한다.
+//  전환 뒤에는 새로고침한다. 같은 계정 연결·인증은 myData 구독으로 반영되므로 표시만 갱신한다.
 const seriesLogin = createSeriesLogin({
     auth, functions, source: 'stock-market',
     sdk: { GoogleAuthProvider, linkWithPopup, signInAnonymously, signInWithCustomToken, signInWithPopup, httpsCallable },
@@ -3343,9 +3370,9 @@ window.openStreamerVerifyModal = () => seriesLogin.open({ streamer: true });
 window.closeStreamerVerifyModal = () => seriesLogin.close();
 
 // ── 배너 렌더링 (정렬 및 스크롤 최적화) ──────────────────────
-//  중계방 (현재 플레이 중인 스트리머 홍보, 최대 3명) — 페이지 로드 시 1회만
-// 조회해 렌더링한다. 등록 인원(1~3명)에 따라 각 카드가 flex-grow로 균등
-// 분배돼 100% / 50% / 33% 너비로 자동 조정된다 (styles.css .relay-room-row).
+// 중계방 (현재 플레이 중인 스트리머 홍보, 최대 3명) — 페이지 로드 시 1회만
+//  조회해 렌더링한다. 등록 인원(1~3명)에 따라 각 카드가 flex-grow로 균등
+//  분배돼 100% / 50% / 33% 너비로 자동 조정된다 (styles.css .relay-room-row).
 function renderRelayRooms(data) {
     const rowEl = document.getElementById('relay-room-row');
     if (!rowEl) return;
@@ -3379,7 +3406,7 @@ function renderBanners() {
     if (!bannerList) return;
     const now = new Date();
 
-    //  1. 배너가 있는 항목만 필터링 및 남은 기간 계산
+    // 1. 배너가 있는 항목만 필터링 및 남은 기간 계산
     let activeBanners = allStocks
         .filter(s => s.bannerImg)
         .map(s => {
@@ -3393,10 +3420,10 @@ function renderBanners() {
         })
         .filter(s => s.diffDays >= 0); // 기간 지난 배너 제외
 
-    //  2. 남은 기간(diffDays)이 큰 순서대로 정렬 (내림차순)
+    // 2. 남은 기간(diffDays)이 큰 순서대로 정렬 (내림차순)
     activeBanners.sort((a, b) => b.diffDays - a.diffDays);
 
-    // 3. 승인된 배너만 표시
+    //  3. 승인된 배너만 표시
     bannerList.innerHTML = '';
 
     activeBanners.forEach(s => {
@@ -3477,14 +3504,15 @@ function renderStocks(filter = "") {
         cardObserver.observe(card);
     });
     resyncSubscriptions(new Set(filtered.map(s => s.id)));
+    refreshStockSelectionAfterRender(filter);
 }
 
-//  ── 종목별 실시간 구독 관리 (스크롤 뷰포트 안에 실제로 보이는 카드 + 보유/고정
-// 종목만 구독) ─────────────────────────────────────────────
+// ── 종목별 실시간 구독 관리 (스크롤 뷰포트 안에 실제로 보이는 카드 + 보유/고정
+//  종목만 구독) ─────────────────────────────────────────────
 // 최대 100장까지 카드를 그리던 예전 방식은 화면 밖 카드까지 전부 실시간
-//  리스너를 걸었다. IntersectionObserver로 각 카드의 노출 여부를 감지해,
-// 실제로 스크롤해서 보이는 동안만 구독하고 벗어나면 즉시 끊는다 — 다시
-// 스크롤해 들어오면 onValue가 최신값을 바로 한 번 내려주므로 자연스럽게
+// 리스너를 걸었다. IntersectionObserver로 각 카드의 노출 여부를 감지해,
+//  실제로 스크롤해서 보이는 동안만 구독하고 벗어나면 즉시 끊는다 — 다시
+//  스크롤해 들어오면 onValue가 최신값을 바로 한 번 내려주므로 자연스럽게
 //  최신화된다.
 function subscribeStock(id) {
     if (stockSubscriptions[id]) return;
@@ -3500,10 +3528,11 @@ function subscribeStock(id) {
         if (card) {
             updateCardContent(card, ns, (myData?.stocks || {})[id] || { qty: 0, avg: 0 });
         } else if (isNew && pinnedStockIds.has(id)) {
-            //  새로 고정 노출된 종목이 기존 목록(top100)에 없었다면 전체 재렌더링해 최상단에 노출
+            // 새로 고정 노출된 종목이 기존 목록(top100)에 없었다면 전체 재렌더링해 최상단에 노출
             renderStocks(document.getElementById('search-input')?.value || "");
         }
         renderMyPortfolio();
+        window.dispatchEvent(new CustomEvent('stock-live-update', { detail: { id } }));
     });
     visibleStockIds.add(id);
 }
@@ -3514,17 +3543,17 @@ function unsubscribeStock(id) {
     visibleStockIds.delete(id);
 }
 
-//  뷰포트 노출 여부(intersectingStockIds) ∪ 항상구독 대상(alwaysSubscribedIds)에
-// 따라 종목 하나의 구독 상태를 맞춘다.
+// 뷰포트 노출 여부(intersectingStockIds) ∪ 항상구독 대상(alwaysSubscribedIds)에
+//  따라 종목 하나의 구독 상태를 맞춘다.
 function updateStockSubscription(id) {
     if (playtimeLocked) return; // 이용시간 소진 중엔 전부 내린 상태를 유지
-    const shouldSubscribe = intersectingStockIds.has(id) || alwaysSubscribedIds.has(id);
+    const shouldSubscribe = realtimeStockIds().has(id); // 선택 카드·열린 차트만 실시간(데이터 절감, 2026-12-19)
     const isSubscribed    = !!stockSubscriptions[id];
     if (shouldSubscribe && !isSubscribed) subscribeStock(id);
     else if (!shouldSubscribe && isSubscribed) unsubscribeStock(id);
 }
 
-// 카드가 뷰포트에 들고날 때마다(200px 여유를 둬 스크롤 중 깜빡임 방지) 구독 상태를 갱신
+//  카드가 뷰포트에 들고날 때마다(200px 여유를 둬 스크롤 중 깜빡임 방지) 구독 상태를 갱신
 const cardObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         const id = entry.target.dataset.id;
@@ -3536,7 +3565,7 @@ const cardObserver = new IntersectionObserver((entries) => {
 }, { rootMargin: '200px 0px' });
 
 //  매 렌더링마다 구독 상태를 정리한다.
-//  - 보유 중(qty > 0)이거나 최상단 고정 노출 중인 종목은 화면 밖이어도 항상 구독
+// - 보유 중(qty > 0)이거나 최상단 고정 노출 중인 종목은 화면 밖이어도 항상 구독
 //   (내 보유 패널과 고정 슬롯은 목록 스크롤 위치와 무관하게 실시간이어야 하므로).
 //  - 이번에 화면에 그려진 목록(filteredIds)에도 없고 항상구독 대상도 아니게 된
 //   구독은 즉시 정리한다. (filteredIds는 렌더링 시점에 동기적으로 알 수 있어
@@ -3544,16 +3573,13 @@ const cardObserver = new IntersectionObserver((entries) => {
 //   이 시점엔 아직 관찰 콜백이 안 왔을 수 있어 intersectingStockIds로 판단하면
 //   방금 다시 그린, 실제로는 보이는 카드까지 잘못 끊었다 재구독하는 깜빡임이 생긴다.)
 // 화면에 남아있지만 아직 뷰포트 밖인 카드는 여기서 새로 구독하지 않고,
-//  IntersectionObserver가 실제로 보이는 순간에 알아서 구독한다.
+// IntersectionObserver가 실제로 보이는 순간에 알아서 구독한다.
 function resyncSubscriptions(filteredIds) {
-    alwaysSubscribedIds = new Set();
-    Object.keys(myData?.stocks || {}).forEach(id => {
-        if (myData.stocks[id]?.qty > 0) alwaysSubscribedIds.add(id);
-    });
-    pinnedStockIds.forEach(id => alwaysSubscribedIds.add(id));
+    //  보유·고정 종목도 정적 파일(1분)로 갱신하고, 실시간 구독은 선택 카드·열린 차트만 남긴다.
+    alwaysSubscribedIds = realtimeStockIds();
 
     Object.keys(stockSubscriptions).forEach(id => {
-        if (!filteredIds.has(id) && !alwaysSubscribedIds.has(id)) unsubscribeStock(id);
+        if (!alwaysSubscribedIds.has(id)) unsubscribeStock(id);
     });
     alwaysSubscribedIds.forEach(id => { if (!stockSubscriptions[id]) subscribeStock(id); });
 }
@@ -3576,7 +3602,7 @@ function createPinPromoCard() {
 }
 
 // 검색 결과가 없을 때 그 검색어로 바로 상장 신청을 유도하는 카드.
-//  textContent만 사용해 검색어(사용자 입력)를 그대로 innerHTML에 넣지 않는다.
+// textContent만 사용해 검색어(사용자 입력)를 그대로 innerHTML에 넣지 않는다.
 function createListingPromoCard(name) {
     const card = document.createElement('div');
     card.className = 'stock-card';
@@ -3613,11 +3639,13 @@ function createStockCard(s) {
     card.className = 'stock-card';
     card.setAttribute('data-id', s.id);
 
-    // 카드 클릭 → 차트 모달 (버튼 클릭은 제외)
+    //  카드 클릭 → 차트 모달 (버튼 클릭은 제외)
     card.addEventListener('click', (e) => {
         if (e.target.closest('.btn')) return;
+        setSelectedStock(s.id);
         openChartModal(s.id);
     });
+    if (s.id === selectedStockId) card.classList.add('is-selected');
 
     // 호버 사운드
     card.addEventListener('mouseenter', () => playHoverSound());
@@ -3626,8 +3654,8 @@ function createStockCard(s) {
     return card;
 }
 
-// 클라이언트 표시용 근사치 — 실제 동결 판정(연속 5개 1분봉 종가)은 서버가
-//  하므로, 여기서는 "위험 구간에 들어섰다"는 걸 보여주는 용도로만 쓴다.
+//  클라이언트 표시용 근사치 — 실제 동결 판정(연속 5개 1분봉 종가)은 서버가
+// 하므로, 여기서는 "위험 구간에 들어섰다"는 걸 보여주는 용도로만 쓴다.
 const STOCK_FREEZE_THRESHOLD_DISPLAY = 1000000;
 
 function updateCardContent(card, s, userStock) {
@@ -3647,12 +3675,12 @@ function updateCardContent(card, s, userStock) {
         : (isNearFreeze ? '<span style="color:#f97316;">⚠️ 동결임박</span> ' : (isPinned ? '<span style="color:#fbbf24;">📌</span> ' : ''));
     const tradeDisabled = isTrading || isFrozen;
     // 종목 카드 프로필 배너("배너 홍보") — 스파크라인을 가리지 않도록 그 위에
-    //  작은 원형 배지로 겹쳐 띄운다(우측 상단 모서리). 이미 홍보 중이면 클릭 시
+    // 작은 원형 배지로 겹쳐 띄운다(우측 상단 모서리). 이미 홍보 중이면 클릭 시
     // 방송국으로 이동, 비어있으면 같은 자리·크기의 빈 슬롯을 눌러 바로
-    // 그 종목으로 신청 모달을 열 수 있다(신청 버튼도 실제 노출 위치와 동일하게).
+    //  그 종목으로 신청 모달을 열 수 있다(신청 버튼도 실제 노출 위치와 동일하게).
     // 카드 전체 클릭(차트 열기)으로 이벤트가 번지지 않게 막는다.
-    // PC는 배너 배지를 이름 옆에, 모바일은 차트 옆에 겹치지 않게 표시한다.
-    //  두 위치 모두 마크업에 렌더링하고 미디어쿼리로 한 자리만 보여준다.
+    //  PC는 배너 배지를 이름 옆에, 모바일은 차트 옆에 겹치지 않게 표시한다.
+    // 두 위치 모두 마크업에 렌더링하고 미디어쿼리로 한 자리만 보여준다.
     let isCardBannerActive = !!s.cardBannerImg;
     if (isCardBannerActive && s.cardBannerEndDate) {
         const cardBannerEnd = new Date(s.cardBannerEndDate);
@@ -3689,26 +3717,197 @@ function updateCardContent(card, s, userStock) {
     `;
 }
 
-// ── 주식 목록 최초 1회 로드 (검색/정렬 기준 데이터) ──────────
+//  ── 정적 파일(공개 시세·메타) 읽기와 선택 카드 (데이터 절감, 2026-12-19) ──────────
+// 모두에게 같은 공개 데이터는 서버가 1분(메타는 5분)마다 Cloud Storage 공개 파일로 만든다.
+// 같은 30초 안의 요청은 같은 주소가 되어 CDN 사본을 함께 쓴다.
+var staticSparklines = {};
+async function fetchStockStatic(name) {
+    const res = await fetch(`${STOCK_STATIC_BASE}${name}?m=${Math.floor(Date.now() / 30000)}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`정적 파일 ${name} ${res.status}`);
+    return res.json();
+}
+function realtimeStockIds() {
+    const ids = new Set();
+    if (!staticRealtimeAllowed || playtimeLocked) return ids;
+    if (selectedStockId) ids.add(selectedStockId);
+    if (chartRealtimeStockId) ids.add(chartRealtimeStockId);
+    return ids;
+}
+//  체결 응답·가격 차이 거절 응답으로 받은 최신 가격을 정적 파일을 기다리지 않고 바로 반영한다.
+function applyLiveStockPrice(id, price, volume) {
+    const idx = allStocks.findIndex(s => s.id === id);
+    if (idx < 0) return;
+    allStocks[idx] = { ...allStocks[idx], price, ...(Number.isFinite(volume) ? { volume } : {}) };
+    recordPriceTick(id, price);
+    const card = stockElements[id];
+    if (card) updateCardContent(card, allStocks[idx], (myData?.stocks || {})[id] || { qty: 0, avg: 0 });
+    renderMyPortfolio();
+}
+async function loadStaticStocks() {
+    const data = await fetchStockStatic('stocks.json');
+    const map = data?.stocks || {};
+    const prevIds = allStocks.map(s => s.id).sort().join(',');
+    const next = [];
+    Object.entries(map).forEach(([id, raw]) => {
+        const { sp, ...rest } = raw || {};
+        if (Array.isArray(sp) && sp.length) staticSparklines[id] = sp;
+        const live = stockSubscriptions[id] ? allStocks.find(s => s.id === id) : null;
+        next.push(live || { ...rest, id });
+        if (live) return; // 실시간 구독 중인 종목은 구독 값이 더 최신이다
+        if (Array.isArray(sp) && sp.length >= 2) priceHistoryBuffer[id] = sp.slice(-PRICE_HISTORY_MAX);
+        recordPriceTick(id, rest.price);
+    });
+    allStocks = next;
+    staticStocksLoadedAt = Date.now();
+    return prevIds !== next.map(s => s.id).sort().join(',');
+}
+async function refreshStaticStocks() {
+    if (document.hidden || playtimeLocked) return;
+    try {
+        const idsChanged = await loadStaticStocks();
+        if (idsChanged) { updateUI(true); return; }
+        Object.entries(stockElements).forEach(([id, card]) => {
+            const s = allStocks.find(x => x.id === id);
+            if (s && !stockSubscriptions[id]) updateCardContent(card, s, (myData?.stocks || {})[id] || { qty: 0, avg: 0 });
+        });
+        renderMyPortfolio();
+    } catch (e) { /* 다음 주기에 다시 시도 */ }
+}
+var staticMetaPromise = null;
+var staticTradingPaused = false;
+function loadStockMeta() {
+    if (staticMetaPromise && Date.now() - staticMetaLoadedAt < 20000) return staticMetaPromise;
+    staticMetaPromise = fetchStockStatic('meta.json').then((meta) => {
+        staticMetaLoadedAt = Date.now();
+        applyMetaRankings(meta.rankingsTop5);
+        applyMetaPinned(meta.pinnedStocks);
+        applyMetaUnfreeze(meta.lastUnfreezeEvent);
+        applyMetaLotteryPool(meta.lotteryPool);
+        applyMetaLotteryWins(meta.lotteryWins);
+        applyMetaRelayRooms(meta.relayRooms);
+        const online = document.getElementById('online-count');
+        if (online && Number.isFinite(meta.online)) online.innerText = meta.online.toLocaleString();
+        const allowed = meta.realtime !== false;
+        if (allowed !== staticRealtimeAllowed) { staticRealtimeAllowed = allowed; resyncSubscriptions(new Set()); }
+        if (meta.tradingPaused && !staticTradingPaused) { staticTradingPaused = true; stopHeartbeatLoop(); }
+        else if (!meta.tradingPaused && staticTradingPaused) { staticTradingPaused = false; if (userUID) startHeartbeatLoop(); }
+        return meta;
+    });
+    staticMetaPromise.catch(() => { staticMetaPromise = null; });
+    return staticMetaPromise;
+}
+setInterval(refreshStaticStocks, STOCK_STATIC_POLL_MS);
+setInterval(() => { if (!document.hidden) loadStockMeta().catch(() => {}); }, STOCK_META_POLL_MS);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (Date.now() - staticStocksLoadedAt > STOCK_STATIC_POLL_MS) refreshStaticStocks();
+    if (Date.now() - staticMetaLoadedAt > STOCK_META_POLL_MS) loadStockMeta().catch(() => {});
+});
+//  차트 창이 열려 있는 동안 그 종목만 실시간으로 받는다(js/chartModal.js가 이벤트를 보낸다).
+window.addEventListener('stock-chart-open', (e) => { chartRealtimeStockId = e.detail?.stockId || null; resyncSubscriptions(new Set()); });
+window.addEventListener('stock-chart-close', () => { chartRealtimeStockId = null; resyncSubscriptions(new Set()); });
+
+// 선택 카드: 화면 가운데에 가장 가까운 카드(스크롤·스와이프), 휠·화살표로 한 장씩 이동.
+// 카드가 적어 스크롤할 거리가 없거나 목록 끝이면 휠 한 칸에 한 장씩 넘긴다.
+const STOCK_SELECT_SETTLE_MS = 300;
+const STOCK_WHEEL_STEP = 80;
+var stockSelectTimer = null;
+var stockWheelAcc = 0;
+var lastStockFilter = null;
+function selectableCards() {
+    return [...document.querySelectorAll('#stock-list .stock-card[data-id]')];
+}
+var stockSelectHoldUntil = 0;
+function setSelectedStock(id, { scroll = false } = {}) {
+    if (!id) return;
+    stockSelectHoldUntil = Date.now() + (scroll ? 900 : 600); // 직접 고른 직후엔 가운데 자동 선택이 덮어쓰지 않게
+    if (selectedStockId !== id) {
+        selectedStockId = id;
+        selectableCards().forEach(card => card.classList.toggle('is-selected', card.dataset.id === id));
+        resyncSubscriptions(new Set());
+    }
+    if (scroll) stockElements[id]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function pickCenterCard() {
+    const cards = selectableCards();
+    if (!cards.length) return null;
+    if (window.scrollY < 4 && cards[0].getBoundingClientRect().top >= 0) return cards[0].dataset.id;
+    const mid = window.innerHeight / 2;
+    let best = null, bestDist = Infinity;
+    cards.forEach(card => {
+        const r = card.getBoundingClientRect();
+        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < bestDist) { bestDist = d; best = card.dataset.id; }
+    });
+    return best;
+}
+function scheduleCenterSelection() {
+    clearTimeout(stockSelectTimer);
+    if (isModalOpen() || Date.now() < stockSelectHoldUntil) return;
+    stockSelectTimer = setTimeout(() => { const id = pickCenterCard(); if (id) setSelectedStock(id); }, STOCK_SELECT_SETTLE_MS);
+}
+function stepSelectedStock(dir) {
+    const cards = selectableCards();
+    if (!cards.length) return false;
+    const idx = cards.findIndex(c => c.dataset.id === selectedStockId);
+    const nextIdx = Math.max(0, Math.min(cards.length - 1, (idx < 0 ? 0 : idx + dir)));
+    if (nextIdx === idx) return false;
+    setSelectedStock(cards[nextIdx].dataset.id, { scroll: true });
+    return true;
+}
+function isModalOpen() {
+    return !!document.querySelector('.promo-modal-overlay.active, #chart-modal-overlay.active, [id$="-overlay"].active, [id$="-modal"].active, .my-stocks-container.open');
+}
+//  검색 결과가 바뀌면 첫 카드를 고르고, 같은 목록을 다시 그릴 때는 고른 카드를 유지한다.
+function refreshStockSelectionAfterRender(filter) {
+    const cards = selectableCards();
+    if (!cards.length) { selectedStockId = null; resyncSubscriptions(new Set()); return; }
+    const stillThere = cards.some(c => c.dataset.id === selectedStockId);
+    if (filter !== lastStockFilter || !stillThere) {
+        lastStockFilter = filter;
+        selectedStockId = null;
+        setSelectedStock(cards[0].dataset.id);
+    } else {
+        cards.forEach(card => card.classList.toggle('is-selected', card.dataset.id === selectedStockId));
+    }
+}
+window.addEventListener('scroll', scheduleCenterSelection, { passive: true });
+window.addEventListener('wheel', (e) => {
+    if (isModalOpen() || !e.deltaY || e.target.closest?.('input, textarea, select, .my-stocks-list, [data-scroll-own]')) return;
+    const doc = document.documentElement;
+    const atTop = window.scrollY <= 0;
+    const atBottom = window.innerHeight + window.scrollY >= doc.scrollHeight - 2;
+    const cannotScroll = doc.scrollHeight <= window.innerHeight + 2;
+    if (!(cannotScroll || (e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom))) { stockWheelAcc = 0; return; }
+    stockWheelAcc += e.deltaY;
+    if (Math.abs(stockWheelAcc) < STOCK_WHEEL_STEP) return;
+    const dir = stockWheelAcc > 0 ? 1 : -1;
+    stockWheelAcc = 0;
+    stepSelectedStock(dir);
+}, { passive: true });
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (isModalOpen() || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    if (stepSelectedStock(e.key === 'ArrowDown' ? 1 : -1)) e.preventDefault();
+});
+
+//  ── 주식 목록 최초 1회 로드 (검색/정렬 기준 데이터) ──────────
 //  실시간 갱신은 뷰포트에 실제로 보이는 종목만 resyncSubscriptions()/
 // cardObserver로 개별 구독(스크롤해서 벗어나면 자동 구독 해제)
-get(ref(marketDb, 'stocksPublic/')).then((snap) => {
-    const data = snap.val() || {};
-    allStocks  = Object.keys(data).map(key => ({ ...data[key], id: key }));
-    allStocks.forEach(s => recordPriceTick(s.id, s.price));
-
+loadStaticStocks().then(() => {
     updateUI(true);
+    loadStockMeta().catch(() => {});
 
     if (!isBannerRendered && allStocks.length > 0) {
         setTimeout(() => { renderBanners(); isBannerRendered = true; }, 100);
     }
 
-    //  관리자 로그인이 이 시점 이전에 이미 끝나 있었다면(seedSparklinesForCurrentUser가
+    // 관리자 로그인이 이 시점 이전에 이미 끝나 있었다면(seedSparklinesForCurrentUser가
     // 그때는 allStocks가 비어 있어 아무것도 못 채웠을 수 있음) 여기서 한 번 더 시도한다.
     // seededSparklineIds가 중복 조회를 막아주므로 이미 채워진 건 다시 안 부른다.
     if (isAdminUser) seedSparklinesForCurrentUser(myData?.stocks);
 
-    //  팬페이지에서 전달한 종목 ID가 있으면 해당 차트를 바로 연다.
+    // 팬페이지에서 전달한 종목 ID가 있으면 해당 차트를 바로 연다.
     const requestedStockId = new URLSearchParams(window.location.search).get('stockId');
     const requestedStock = requestedStockId && allStocks.find((stock) => stock.id === requestedStockId);
     if (requestedStock) {
@@ -3720,11 +3919,15 @@ get(ref(marketDb, 'stocksPublic/')).then((snap) => {
 });
 
 //  ── 중계방 최초 1회 로드 (배너와 동일하게 페이지 로드 시 1회만 조회) ──
-get(ref(marketDb, 'relayRooms')).then((snap) => {
-    renderRelayRooms(snap.val() || {});
-});
+var staticRelayRoomsKey = '';
+function applyMetaRelayRooms(rooms) {
+    const key = JSON.stringify(rooms || {});
+    if (key === staticRelayRoomsKey) return;
+    staticRelayRoomsKey = key;
+    renderRelayRooms(rooms || {});
+}
 
-// ── 검색창 ───────────────────────────────────────────────────
+//  ── 검색창 ───────────────────────────────────────────────────
 document.getElementById('search-input')?.addEventListener('input', () => updateUI(true));
 
 // ── 모바일 지갑 카드 자동 축소 ────────────────────────────────

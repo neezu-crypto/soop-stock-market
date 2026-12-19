@@ -48,6 +48,8 @@ function filterByTimeframe(candles, timeframeMin) {
  * @returns {{ closeChartModal: () => void, getCurrentStockId: () => string|null }} 다른 모듈(promotions.js)에서
  *   차트 모달을 닫거나, 현재 열려 있는 종목(차트 하단 배너 신청 대상)을 알아야 할 때 사용
  */
+const STOCK_CANDLE_BASE = 'https://storage.googleapis.com/soop-stock-market-fanpage-public/stock-market/v1/candles/';
+
 export function initChartModal({ db, getAllStocks, getChangePercent, getChartBanners }) {
 
     // ══════════════════════════════════════════════════════════
@@ -110,6 +112,8 @@ export function initChartModal({ db, getAllStocks, getChangePercent, getChartBan
         if (!s) return;
 
         chartModalStockId = stockId;
+        // 열린 동안 이 종목만 실시간으로 받도록 알린다(데이터 절감, 2026-12-19).
+        window.dispatchEvent(new CustomEvent('stock-chart-open', { detail: { stockId } }));
 
         const overlay = document.getElementById('chart-modal-overlay');
         overlay.classList.add('active');
@@ -243,12 +247,19 @@ export function initChartModal({ db, getAllStocks, getChangePercent, getChartBan
         document.body.style.overflow = '';
         if (candleChartInstance) { candleChartInstance.destroy(); candleChartInstance = null; }
         chartModalStockId = null;
+        window.dispatchEvent(new CustomEvent('stock-chart-close'));
         bannerRequestId++;
         clearTimeout(bannerExpiryTimer);
         candleDataCache   = [];
         chartIsLoading    = false;
     }
     window.closeChartModal = closeChartModal;
+    // 실시간 구독으로 들어온 가격을 열린 차트 머리글에 반영한다.
+    window.addEventListener('stock-live-update', (e) => {
+        if (!chartModalStockId || e.detail?.id !== chartModalStockId) return;
+        const s = getAllStocks().find(x => x.id === chartModalStockId);
+        if (s) updateChartModalHeader(s);
+    });
     document.getElementById('chart-modal-close-btn').addEventListener('click', closeChartModal);
     document.getElementById('chart-modal-overlay').addEventListener('click', (e) => {
         if (e.target === document.getElementById('chart-modal-overlay')) closeChartModal();
@@ -290,9 +301,11 @@ export function initChartModal({ db, getAllStocks, getChangePercent, getChartBan
         }
 
         try {
-            const snap = await get(ref(db, `candlesticks/${stockId}`));
-            if (snap.exists()) {
-                const raw = snap.val();
+            // 분봉은 서버가 1분마다 만드는 공개 정적 파일에서 읽는다(데이터 절감, 2026-12-19).
+            const res = await fetch(`${STOCK_CANDLE_BASE}${encodeURIComponent(stockId)}.json?m=${Math.floor(Date.now() / 30000)}`, { cache: 'no-store' });
+            const file = res.ok ? await res.json() : (res.status === 404 ? null : Promise.reject(new Error(`HTTP ${res.status}`)));
+            if (file && Array.isArray(file.candles) && file.candles.length) {
+                const raw = file.candles;
                 candleDataCache = Object.values(raw)
                     .map(c => ({ o: c.o, h: c.h, l: c.l, c: c.c, v: c.v || 0, t: c.t }))
                     .sort((a, b) => a.t - b.t);
