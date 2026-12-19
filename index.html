@@ -1507,8 +1507,11 @@ const subscriptionAppCheck = initializeAppCheck(subscriptionApp, {
         streamerFanPage: '👤', streamerMessenger: '💬', stockMarket: '📈'
     };
     try {
-        // 데이터 절감(2026-12-19): 바로가기 목록은 정적 메타 파일(5분마다)에서 읽는다.
-        const data = (await loadStockMeta())?.devbarLinks || null;
+        // 데이터 절감(2026-12-19): 바로가기 목록은 정적 메타 파일에서 읽는다.
+        const meta = typeof loadStockMeta === 'function'
+            ? await loadStockMeta()
+            : await fetch('https://storage.googleapis.com/soop-stock-market-fanpage-public/stock-market/v1/meta.json?m=' + Math.floor(Date.now() / 30000)).then((r) => (r.ok ? r.json() : null));
+        const data = meta?.devbarLinks || null;
         if (!data) return;
         const links = Object.keys(data)
             .filter((id) => id !== SELF_GAME_ID && data[id] && data[id].url)
