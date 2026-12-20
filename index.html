@@ -1317,7 +1317,7 @@
                     style="display:none;align-items:center;gap:6px;background:#38bdf8;color:#0f172a;border:none;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">
                     🔒 계정 보호하고 자산 지키기
                 </button>
-                <div id="account-protect-privacy-note" style="display:none;font-size:10px;color:#64748b;text-align:right;max-width:220px;">🔒 닉네임 등 개인정보는 수집하지 않아요 (식별용 ID만 사용)</div>
+                <div id="account-protect-privacy-note" style="display:none;font-size:10px;color:#64748b;text-align:right;max-width:220px;">🔒 구글·카카오 연결은 닉네임 등 개인정보를 받지 않아요 (식별용 ID만 사용)</div>
                 <span id="account-protect-badge" style="display:none;font-size:12px;color:#4ade80;font-weight:700;"></span>
                 <button id="daily-attendance-btn" onclick="claimDailyAttendance()"
                     style="display:none;align-items:center;gap:6px;background:#38bdf8;color:#0f172a;border:none;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 0 0 2px rgba(56,189,248,0.4);">
@@ -3359,7 +3359,7 @@ const seriesLogin = createSeriesLogin({
     auth, functions, source: 'stock-market',
     sdk: { GoogleAuthProvider, linkWithPopup, signInAnonymously, signInWithCustomToken, signInWithPopup, httpsCallable },
     title: '🔒 계정 보호하기',
-    intro: '지금 쓰는 계정은 익명이라 브라우저 데이터가 지워지면 자산을 잃을 수 있어요. 연결하면 자산이 보호되고 복권·출석 보상도 이용할 수 있어요. (닉네임·이름·프로필 사진은 수집하지 않아요)',
+    intro: '지금 쓰는 계정은 익명이라 브라우저 데이터가 지워지면 자산을 잃을 수 있어요. 연결하면 자산이 보호되고 복권·출석 보상도 이용할 수 있어요. (구글·카카오 연결은 닉네임·이름·프로필 사진을 받지 않아요. 스트리머 인증은 방송 닉네임·SOOP 아이디만 인증 확인에 써요)',
     soopSearchScript: './js/soop-verify-search.js?v=20261118-svs1',
     beforeSwitch: () => clearMyPresence(),
     reloadAfterSwitch: true,
