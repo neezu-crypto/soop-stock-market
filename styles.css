@@ -133,9 +133,13 @@
         }
         .stock-card.is-selected .current-price { font-size: 1.15em; }
         .stock-card.is-selected::before {
-            content: "실시간"; position: absolute; top: -9px; left: 16px; padding: 1px 8px;
+            content: "현재 선택"; position: absolute; top: -9px; left: 16px; padding: 1px 8px;
             border-radius: 999px; background: var(--primary); color: #0f172a; font-size: 11px; font-weight: 800;
         }
+        /* 선택하지 않은 카드는 약하게 흐리게(마우스를 올리면 또렷하게). */
+        #stock-list .stock-card:not(.is-selected) { filter: blur(1px); opacity: 0.85; transition-property: border-color, box-shadow, background, transform, filter, opacity; }
+        #stock-list .stock-card:not(.is-selected):hover,
+        #stock-list .stock-card:not(.is-selected):focus-within { filter: none; opacity: 1; }
         /* 카드가 적어도 마지막 카드까지 화면 가운데로 올릴 수 있게 목록 아래에 여백을 둔다. */
         #stock-list::after { content: ""; display: block; height: 40vh; }
         @media (prefers-reduced-motion: reduce) { .stock-card.is-selected { transform: none; } }

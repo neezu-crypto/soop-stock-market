@@ -9,7 +9,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📈</text></svg>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
     <!--  캐시 버스팅: styles.css를 고칠 때마다 이 쿼리 버전을 함께 올려서 브라우저 캐시로 옛 스타일이 보이는 걸 방지 -->
-    <link rel="stylesheet" href="styles.css?v=20261219-static-data1">
+    <link rel="stylesheet" href="styles.css?v=20261220-select-blur">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.1.1/dist/chartjs-chart-financial.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
@@ -3821,13 +3821,17 @@ function selectableCards() {
     return [...document.querySelectorAll('#stock-list .stock-card[data-id]')];
 }
 var stockSelectHoldUntil = 0;
+var stockSubTimer = null;
+var stockCenterFrame = 0;
 function setSelectedStock(id, { scroll = false } = {}) {
     if (!id) return;
     stockSelectHoldUntil = Date.now() + (scroll ? 900 : 600); // 직접 고른 직후엔 가운데 자동 선택이 덮어쓰지 않게
     if (selectedStockId !== id) {
         selectedStockId = id;
         selectableCards().forEach(card => card.classList.toggle('is-selected', card.dataset.id === id));
-        resyncSubscriptions(new Set());
+        //  화면 표시는 바로 바꾸고, 실시간 구독 교체는 선택이 멈춘 뒤 한 번만 한다(스크롤 중 구독 낭비 방지).
+        clearTimeout(stockSubTimer);
+        stockSubTimer = setTimeout(() => resyncSubscriptions(new Set()), STOCK_SELECT_SETTLE_MS);
     }
     if (scroll) stockElements[id]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
@@ -3845,9 +3849,13 @@ function pickCenterCard() {
     return best;
 }
 function scheduleCenterSelection() {
-    clearTimeout(stockSelectTimer);
-    if (isModalOpen() || Date.now() < stockSelectHoldUntil) return;
-    stockSelectTimer = setTimeout(() => { const id = pickCenterCard(); if (id) setSelectedStock(id); }, STOCK_SELECT_SETTLE_MS);
+    if (stockCenterFrame || isModalOpen() || Date.now() < stockSelectHoldUntil) return;
+    stockCenterFrame = requestAnimationFrame(() => {
+        stockCenterFrame = 0;
+        if (isModalOpen() || Date.now() < stockSelectHoldUntil) return;
+        const id = pickCenterCard();
+        if (id && id !== selectedStockId) { setSelectedStock(id); stockSelectHoldUntil = 0; }
+    });
 }
 function stepSelectedStock(dir) {
     const cards = selectableCards();
