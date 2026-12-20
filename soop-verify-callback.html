@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>SOOP 본인 확인 · 스트리머 시리즈</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; min-height: 100%; background: #14121a; color: #f2eef8; font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 420px; margin: 0 auto; padding: 48px 20px; text-align: center; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  p { margin: 0 0 16px; color: #cfc7dc; overflow-wrap: anywhere; }
+  a { color: #f7b6d8; }
+  .spinner { width: 28px; height: 28px; margin: 0 auto 18px; border: 3px solid #3a3446; border-top-color: #f7b6d8; border-radius: 50%; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="spinner" id="spinner" aria-hidden="true"></div>
+  <h1 id="title">SOOP 계정을 확인하고 있어요</h1>
+  <p id="message" role="status" aria-live="polite">잠시만 기다려 주세요. 이 창은 확인이 끝나면 자동으로 닫혀요.</p>
+  <p><a id="back" href="https://neezu-crypto.github.io/streamer-fanpage/" hidden>원래 화면으로 돌아가기</a></p>
+</main>
+<script type="module">
+//  SOOP 로그인 콜백(2026-12-20, 시리즈 공통 — SOOP에 등록한 Redirect URI는 이 주소 하나). 받은 code·state를 서버(confirmSoopVerification)에 보내 본인 확인을 끝낸다.
+//  모든 서비스가 같은 origin(neezu-crypto.github.io)이라 결과를 시작한 탭으로 넘길 수 있다.
+//  code는 주소에서 바로 지우고, 결과는 여는 창(postMessage, 같은 origin만)과 localStorage(같은 탭으로 온 경우)로 알린다.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-functions.js';
+
+const RESULT_KEY = 'soopVerifyResult';
+const PENDING_KEY = 'soopVerifyPending';
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const code = params.get('code') || '';
+let pending = null;
+try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (_) { pending = null; }
+//  SOOP이 state를 돌려주지 않는 경우를 대비해 시작할 때 저장한 값을 쓴다(서버가 계정·만료·1회용을 다시 확인한다).
+const state = params.get('state') || (pending && pending.state) || '';
+//  돌아갈 주소는 같은 origin의 시리즈 화면만 허용한다(다른 사이트로 보내지 않음).
+function safeReturnUrl(value) {
+  try { const u = new URL(String(value || ''), location.origin); if (u.origin === location.origin) return u.pathname + u.search + u.hash; } catch (_) {}
+  return '/streamer-fanpage/';
+}
+const returnUrl = safeReturnUrl(pending && pending.returnUrl);
+history.replaceState(null, '', location.pathname);
+
+function finish(result) {
+  const payload = { type: 'soop-verify-result', at: Date.now(), result };
+  try { localStorage.setItem(RESULT_KEY, JSON.stringify(payload)); localStorage.removeItem(PENDING_KEY); } catch (_) {}
+  $('spinner').hidden = true;
+  if (window.opener && !window.opener.closed) {
+    try { window.opener.postMessage(payload, location.origin); } catch (_) {}
+    setTimeout(() => window.close(), result.ok ? 600 : 2500);
+  }
+  if (result.ok) {
+    $('title').textContent = result.action === 'held' ? 'SOOP 계정 확인을 마쳤어요' : '스트리머 인증을 마쳤어요';
+    $('message').textContent = result.action === 'held' ? '관리자가 확인한 뒤 승인해요.' : '원래 화면으로 돌아가요.';
+  } else {
+    $('title').textContent = '인증을 마치지 못했어요';
+    $('message').textContent = result.message || '처음부터 다시 시도하거나 쪽지로 인증해 주세요.';
+  }
+  const back = $('back');
+  back.href = returnUrl;
+  back.hidden = false;
+  if (!window.opener || window.opener.closed) setTimeout(() => location.replace(returnUrl), result.ok ? 900 : 3500);
+}
+
+const error = params.get('error') || params.get('error_description');
+if (error || !code) {
+  finish({ ok: false, reason: error ? 'soop-denied' : 'missing-code', message: error ? 'SOOP 로그인이나 동의를 마치지 않았어요.' : 'SOOP 로그인 결과가 없어요. 처음부터 다시 시도해 주세요.' });
+} else if (!state) {
+  finish({ ok: false, reason: 'missing-state', message: '시작한 창의 정보를 찾지 못했어요. 처음부터 다시 시도해 주세요.' });
+} else {
+  const app = initializeApp({
+    apiKey: 'AIzaSyAZcjQPHphENs-Bb7IfdL2qTtOMhJrRP54',
+    authDomain: 'soop-stock-market.firebaseapp.com',
+    databaseURL: 'https://soop-stock-market-default-rtdb.firebaseio.com',
+    projectId: 'soop-stock-market',
+    storageBucket: 'soop-stock-market.firebasestorage.app',
+    messagingSenderId: '997788925900',
+    appId: '1:997788925900:web:b58db2970489bf18a3a769'
+  });
+  const auth = getAuth(app);
+  const confirm = httpsCallable(getFunctions(app, 'us-central1'), 'confirmSoopVerification');
+  let started = false;
+  const timer = setTimeout(() => { if (!started) finish({ ok: false, reason: 'no-session', message: '로그인 정보를 찾지 못했어요. 처음 화면에서 다시 시도해 주세요.' }); }, 8000);
+  onAuthStateChanged(auth, (user) => {
+    if (!user || started) return;
+    started = true;
+    clearTimeout(timer);
+    confirm({ code, state })
+      .then((res) => finish({ ok: true, ...(res.data || {}) }))
+      .catch((err) => finish({ ok: false, reason: err?.details?.reason || err?.code || 'failed', message: err?.message || '' }));
+  });
+}
+</script>
+</body>
+</html>

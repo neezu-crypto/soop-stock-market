@@ -14,6 +14,8 @@
 // Firebase 함수는 화면과 같은 SDK 판본을 써야 한다(판본이 다르면 auth 객체를 못 알아봄).
 // sdk 옵션을 주면 그것을, 없으면 12.16.0을 필요할 때 불러온다.
 const SDK_BASE = 'https://www.gstatic.com/firebasejs/12.16.0/';
+const SOOP_CONFIG_URL = 'https://soop-stock-market-default-rtdb.firebaseio.com/soopVerifyConfig.json';
+const SOOP_RESULT_KEY = 'soopVerifyResult';
 
 const CSS = `
 .sk-login{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:0;border-radius:20px;background:var(--sk-login-bg,#fffdfa);color:var(--sk-login-ink,#28253e);box-shadow:0 24px 60px #0005;font:15px/1.6 system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
@@ -47,6 +49,10 @@ const CSS = `
 .sk-login .sk-steps .sk-submit{width:100%;margin-top:8px}
 .sk-login .sk-pend-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:6px}
 .sk-login button:disabled{opacity:.55;cursor:wait}
+.sk-login .sk-soop{width:100%;min-height:52px;font-size:17px}
+.sk-login .sk-soop-status{min-height:0;margin:6px 0 0;text-align:center;font-size:13px}
+.sk-login [data-sk=noteParts]{display:grid;gap:8px}
+.sk-login [data-sk=soopBox]{display:grid;gap:4px}
 `;
 
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
@@ -70,6 +76,7 @@ export function createSeriesLogin({
   const linkGoogleAccount = call('linkGoogleAccount');
   const linkKakaoAccount = call('linkKakaoAccount');
   const requestStreamerVerification = call('requestStreamerVerification');
+  const startSoopVerification = call('startSoopVerification');
   let pending = null; // 로그인 성공 뒤 이어서 할 동작
   let verifiedCache = { uid: '', value: false };
 
@@ -86,6 +93,11 @@ export function createSeriesLogin({
     </div>
     <form data-sk="form" hidden novalidate>
       <button type="button" class="sk-back" data-sk="back">← 로그인 방법으로 돌아가기</button>
+      <div data-sk="soopBox" hidden>
+        <button type="button" class="sk-submit sk-soop" data-sk="soop">SOOP 로그인으로 인증</button>
+        <p class="sk-soop-status" data-sk="soopStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div data-sk="noteParts">
       <p>SOOP에서 본인을 검색해 신청하고, 안내되는 코드를 SOOP 쪽지로 보내면 자동 승인돼요.</p>
       <label for="skLoginNick">SOOP 닉네임</label>
       <input id="skLoginNick" type="text" maxlength="40" autocomplete="off">
@@ -93,6 +105,7 @@ export function createSeriesLogin({
       <input id="skLoginSoopId" type="text" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false">
       <button type="submit" class="sk-submit" data-sk="submit">스트리머 인증 신청</button>
       <button type="button" class="sk-back" data-sk="recheck">이미 신청했나요? 인증 상태 확인하기</button>
+      </div>
     </form>
     <div data-sk="pending" hidden>
       <p class="sk-done" data-sk="pendTitle">✅ 신청이 접수됐어요</p>
@@ -146,6 +159,70 @@ export function createSeriesLogin({
     $('form').classList.remove('svs-pending');
     dlg.querySelector('#skLoginNick').value = ''; dlg.querySelector('#skLoginSoopId').value = '';
     status('');
+    if (on) refreshSoopOption();
+  }
+
+  // SOOP 로그인 본인 확인(2026-12-20, 시리즈 공통). 관리센터 스위치(soopVerifyConfig, 공개 읽기)가 켜져 있을 때만 버튼을 보이고,
+  // 켜지면 쪽지 인증은 쓰지 않는다(2026-12-20) — 버튼 하나만 보인다. 설정은 페이지당 한 번만 읽는다. 판정은 서버가 한다.
+  let soopConfigPromise = null;
+  let soopAvailable = false;
+  function setNoteParts(show) { $('noteParts').hidden = !show; }
+  function refreshSoopOption() {
+    setNoteParts(!soopAvailable); $('soopBox').hidden = !soopAvailable;
+    if (!soopConfigPromise) {
+      soopConfigPromise = fetch(SOOP_CONFIG_URL, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        .then(async (c) => {
+          if (!c || c.enabled !== true || !c.clientId) return false;
+          if (c.adminOnly === false) return true;
+          // 관리자 전용 시험 단계: 서버에 사용 가능 여부만 묻는다(기록·한도 없음).
+          try {
+            await auth.authStateReady();
+            if (!auth.currentUser || auth.currentUser.isAnonymous) return false;
+            const r = await startSoopVerification({ service: source, probe: true });
+            return r.data?.action === 'available';
+          } catch { return false; }
+        });
+    }
+    soopConfigPromise.then((ok) => { soopAvailable = ok; if (!$('form').hidden) { setNoteParts(!ok); $('soopBox').hidden = !ok; } });
+  }
+  const soopStatus = (text) => { $('soopStatus').textContent = text || ''; };
+  async function handleSoopResult(payload) {
+    if (!payload || payload.type !== 'soop-verify-result' || !payload.result) return;
+    try { localStorage.removeItem(SOOP_RESULT_KEY); } catch {}
+    const r = payload.result;
+    $('soop').disabled = false;
+    if (!r.ok) { soopStatus(r.message || 'SOOP 로그인 인증을 마치지 못했어요.'); return; }
+    if (r.action === 'held') { soopStatus('확인 완료 · 관리자 승인을 기다려요.'); return; }
+    soopStatus(r.action === 'switch-approved' ? '확인 완료 · 기존 계정으로 전환해요…' : '인증 완료!');
+    // 승인 뒤 처리(계정 전환 토큰 받기·완료 알림)는 기존 확인 흐름을 그대로 쓴다.
+    await submitStreamer({ checkOnly: true });
+  }
+  window.addEventListener('message', (e) => { if (e.origin === location.origin) void handleSoopResult(e.data); });
+  window.addEventListener('storage', (e) => {
+    if (e.key !== SOOP_RESULT_KEY || !e.newValue) return;
+    try { void handleSoopResult(JSON.parse(e.newValue)); } catch {}
+  });
+  async function startSoop() {
+    $('soop').disabled = true; soopStatus('SOOP 로그인 창을 여는 중…');
+    // 팝업은 클릭 직후 열어야 막히지 않는다. 주소는 서버 응답 뒤에 넣는다.
+    const w = 520, h = 760;
+    const left = Math.max(0, Math.round((window.screenX || 0) + ((window.outerWidth || w) - w) / 2));
+    const top = Math.max(0, Math.round((window.screenY || 0) + ((window.outerHeight || h) - h) / 2));
+    const popup = window.open('', 'soopVerify', `width=${w},height=${h},left=${left},top=${top}`);
+    try {
+      await auth.authStateReady();
+      if (!auth.currentUser) await (L || await lib).signInAnonymously(auth);
+      const r = await startSoopVerification({ service: source });
+      const d = r.data || {};
+      if (d.action === 'already-verified') { if (popup && !popup.closed) popup.close(); $('soop').disabled = false; await submitStreamer({ checkOnly: true }); return; }
+      try { localStorage.setItem('soopVerifyPending', JSON.stringify({ state: d.state, returnUrl: location.pathname + location.search + location.hash, at: Date.now() })); } catch {}
+      if (popup && !popup.closed) { popup.location.href = d.authUrl; soopStatus('열린 창에서 로그인해 주세요.'); }
+      else window.location.href = d.authUrl;
+    } catch (error) {
+      if (popup && !popup.closed) popup.close();
+      $('soop').disabled = false;
+      soopStatus(error?.message || 'SOOP 로그인 인증을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
   }
   function open(options = {}) {
     if (typeof options.then === 'function') pending = options.then;
@@ -296,6 +373,13 @@ export function createSeriesLogin({
   $('kakao').addEventListener('click', loginWithKakao);
   $('streamer').addEventListener('click', () => showStreamerForm(true));
   $('back').addEventListener('click', () => showStreamerForm(false));
+  $('soop').addEventListener('click', () => void startSoop());
+  // 팝업이 막혀 같은 탭으로 돌아온 경우: 남은 결과를 한 번 처리한다.
+  try {
+    const left = JSON.parse(localStorage.getItem(SOOP_RESULT_KEY) || 'null');
+    if (left && Date.now() - Number(left.at || 0) < 10 * 60 * 1000) setTimeout(() => { open({ streamer: true }); void handleSoopResult(left); }, 1200);
+    else if (left) localStorage.removeItem(SOOP_RESULT_KEY);
+  } catch {}
   $('form').addEventListener('submit', (e) => {
     e.preventDefault();
     const nickname = dlg.querySelector('#skLoginNick').value.trim();
