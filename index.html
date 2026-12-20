@@ -3650,9 +3650,6 @@ function createStockCard(s) {
     });
     if (s.id === selectedStockId) card.classList.add('is-selected');
 
-    // 호버 사운드
-    card.addEventListener('mouseenter', () => playHoverSound());
-
     updateCardContent(card, s, (myData?.stocks || {})[s.id] || { qty: 0, avg: 0 });
     return card;
 }
@@ -3823,11 +3820,12 @@ function selectableCards() {
 var stockSelectHoldUntil = 0;
 var stockSubTimer = null;
 var stockCenterFrame = 0;
-function setSelectedStock(id, { scroll = false } = {}) {
+function setSelectedStock(id, { scroll = false, sound = false } = {}) {
     if (!id) return;
     stockSelectHoldUntil = Date.now() + (scroll ? 900 : 600); // 직접 고른 직후엔 가운데 자동 선택이 덮어쓰지 않게
     if (selectedStockId !== id) {
         selectedStockId = id;
+        if (sound) playHoverSound(); // 스크롤·휠·화살표로 선택이 바뀔 때 소리(예전 마우스 호버 소리)
         selectableCards().forEach(card => card.classList.toggle('is-selected', card.dataset.id === id));
         //  화면 표시는 바로 바꾸고, 실시간 구독 교체는 선택이 멈춘 뒤 한 번만 한다(스크롤 중 구독 낭비 방지).
         clearTimeout(stockSubTimer);
@@ -3854,7 +3852,7 @@ function scheduleCenterSelection() {
         stockCenterFrame = 0;
         if (isModalOpen() || Date.now() < stockSelectHoldUntil) return;
         const id = pickCenterCard();
-        if (id && id !== selectedStockId) { setSelectedStock(id); stockSelectHoldUntil = 0; }
+        if (id && id !== selectedStockId) { setSelectedStock(id, { sound: true }); stockSelectHoldUntil = 0; }
     });
 }
 function stepSelectedStock(dir) {
@@ -3863,7 +3861,7 @@ function stepSelectedStock(dir) {
     const idx = cards.findIndex(c => c.dataset.id === selectedStockId);
     const nextIdx = Math.max(0, Math.min(cards.length - 1, (idx < 0 ? 0 : idx + dir)));
     if (nextIdx === idx) return false;
-    setSelectedStock(cards[nextIdx].dataset.id, { scroll: true });
+    setSelectedStock(cards[nextIdx].dataset.id, { scroll: true, sound: true });
     return true;
 }
 function isModalOpen() {
