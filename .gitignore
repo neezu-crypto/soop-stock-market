@@ -18,3 +18,7 @@ CLAUDE.md
 AGENTS.md
 Backup/functions/
 *.database.rules.json
+# 기획·설계 문서는 로컬 전용(2026-12-20)
+/기획서.html
+/주식시장_전용_RTDB_분리_설계.md
+/복권_당첨이력_공개_기획서.md
