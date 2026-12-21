@@ -1,122 +1,163 @@
 /*
- * 오목지면시그 시그니처 오프닝 — 스트리머 게임시리즈 공용 브랜드 모먼트.
- * 모든 애니메이션은 performance.now() 기준 시간축으로 직접 계산한다.
+ * 오목지면시그 시그니처 오프닝 — 스트리머 게임시리즈 공통 부품(series-kit/parts/sig-opening).
+ * 원본은 series-kit에만 있다. 이 사본을 직접 고치지 말고 원본을 고친 뒤 `node tools/sync.mjs sig-opening`.
+ * 흐름(2.8초): 명찰 "오목지면시그" 등장 → 별 반짝임 → 게임 이름 카드 펼침 → 머무름 → 위로 사라짐.
+ * 모든 움직임은 performance.now() 경과 시간 기준. 누르기·Enter·Space로 건너뜀. 브라우저당 24시간 1번.
  */
+(function () {
+  'use strict';
+  var SIG = {"game":"스트리머 주식시장","accent":"#2f6bff","key":"stockMarket","autoStart":true,"icon":"<svg viewBox=\"0 0 40 40\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"34\" height=\"34\" rx=\"9\" fill=\"#fff\" stroke=\"#2b2420\" stroke-width=\"3\"/><path d=\"M9 27l7-7 5 5 10-11\" fill=\"none\" stroke=\"#2f6bff\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"};
+  var INTERVAL_MS = 24 * 60 * 60 * 1000;
+  var T = { letter0: 250, step: 80, spark: 1000, lift: 1250, card: 1250, name: 1400, out: 2450, end: 2800 };
+  var started = false;
 
-var OJM_SIG_LAST_SHOWN_KEY = 'ojmSigSplashLastShown_stockMarket_v1';
-var OJM_SIG_INTERVAL_MS = 24 * 60 * 60 * 1000;
-var OJM_SIG_DURATION_MS = 3400;
-var ojmSigStarted = false;
+  var CSS = '' +
+    '.ojm-sig{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#fff6e6;cursor:pointer;color:#2b2420;font-weight:700;-webkit-tap-highlight-color:transparent}' +
+    '.ojm-sig::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 20% 25%,#ffe1ec 0 9%,transparent 10%),radial-gradient(circle at 82% 70%,#dff1ff 0 11%,transparent 12%),radial-gradient(circle at 75% 18%,#fff0b8 0 6%,transparent 7%),radial-gradient(circle at 15% 80%,#e4f6dc 0 8%,transparent 9%)}' +
+    '.ojm-sig-stack{position:relative;display:grid;justify-items:center;gap:clamp(10px,2.2vw,18px);padding:0 16px;max-width:100%}' +
+    '.ojm-sig-tag{position:relative;padding:clamp(10px,2vw,16px) clamp(18px,4vw,30px);background:#fff;border:3px solid #2b2420;border-radius:22px;box-shadow:5px 5px 0 #2b2420;opacity:0;transform-origin:50% 60%}' +
+    '.ojm-sig-tag::after{content:"";position:absolute;left:50%;bottom:-13px;width:20px;height:20px;background:#fff;border:3px solid #2b2420;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}' +
+    '.ojm-sig-name{display:flex;font-size:clamp(28px,6.4vw,54px);line-height:1.05;letter-spacing:-.01em}' +
+    '.ojm-sig-name i{font-style:normal;display:inline-block;opacity:0}' +
+    '.ojm-sig-spark{position:absolute;width:16px;height:16px;opacity:0}' +
+    '.ojm-sig-card{display:flex;align-items:center;gap:clamp(8px,1.6vw,14px);max-width:100%;padding:clamp(10px,2vw,16px) clamp(16px,3.4vw,28px);background:var(--ojm-sig-accent);color:#fff;border:3px solid #2b2420;border-radius:18px;box-shadow:5px 5px 0 #2b2420;transform-origin:50% 0;transform:scaleY(0);opacity:0;font-size:clamp(20px,4.4vw,38px);line-height:1.15}' +
+    '.ojm-sig-card span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0}' +
+    '.ojm-sig-card svg{width:clamp(26px,5vw,44px);height:auto;flex:none;opacity:0}' +
+    '.ojm-sig.is-calm .ojm-sig-tag,.ojm-sig.is-calm .ojm-sig-name i,.ojm-sig.is-calm .ojm-sig-card,.ojm-sig.is-calm .ojm-sig-card span,.ojm-sig.is-calm .ojm-sig-card svg{opacity:1;transform:none}';
 
-function ojmPlaySigOpening(onDone) {
-  var stage = document.getElementById('sig-opening-stage');
-  if (!stage) { if (typeof onDone === 'function') onDone(); return; }
-  var series = stage.querySelector('.sig-series');
-  var seriesTag = stage.querySelector('.sig-series-tag');
-  var reelTrack = stage.querySelector('.sig-reel-track');
-  var underline = stage.querySelector('.sig-series-under');
-  var titleFrame = stage.querySelector('.sig-title-frame');
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var rafId = null;
-  var now = function () {
-    return (window.performance && typeof window.performance.now === 'function')
-      ? window.performance.now() : Date.now();
-  };
-  var requestFrame = window.requestAnimationFrame || function (callback) {
-    return window.setTimeout(function () { callback(now()); }, 16);
-  };
-  var cancelFrame = window.cancelAnimationFrame || window.clearTimeout;
-  var startedAt = now();
-
-  function clamp01(value) { return Math.max(0, Math.min(1, value)); }
-  function smoothStep(value) {
-    value = clamp01(value);
-    return value * value * (3 - 2 * value);
+  function now() {
+    return (window.performance && typeof window.performance.now === 'function') ? window.performance.now() : Date.now();
   }
-  function easeOutCubic(value) {
-    value = clamp01(value);
-    return 1 - Math.pow(1 - value, 3);
+  function clamp(v) { return Math.max(0, Math.min(1, v)); }
+  function prog(t, s, d) { return clamp((t - s) / d); }
+  function outBack(p) { var c = 1.9; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); }
+  function outCubic(p) { return 1 - Math.pow(1 - p, 3); }
+  function escapeText(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function track(name, data) {
+    if (typeof window.onyuTelemetryTrack === 'function') { try { window.onyuTelemetryTrack(name, data); } catch (e) {} }
   }
-  function progress(elapsed, start, duration) {
-    if (elapsed < start) return 0;
-    if (reduceMotion) return 1;
-    return clamp01((elapsed - start) / duration);
+  function reduceMotion() {
+    var s = window.ONYU_STATE && window.ONYU_STATE.settings;
+    if (s && s.reduceMotion) return true;
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
-  function applyTimeline(timestamp) {
-    var elapsed = Math.max(0, timestamp - startedAt);
-    var seriesIn = progress(elapsed, 0, 700);
-    var seriesOut = progress(elapsed, 2300, 500);
-    series.style.opacity = String(elapsed < 2300 ? seriesIn : 1 - seriesOut);
-    series.style.transform = 'translateY(' + (elapsed < 2300
-      ? 18 * (1 - easeOutCubic(seriesIn)) : -14 * seriesOut) + 'px)';
 
-    var tagProgress = progress(elapsed, 0, 450);
-    seriesTag.style.opacity = String(tagProgress);
-    seriesTag.style.transform = 'translateY(' + (18 * (1 - easeOutCubic(tagProgress))) + 'px)';
-
-    var reelProgress = progress(elapsed, 500, 1000);
-    var reelStep = Math.min(5, Math.floor(reelProgress * 5 + 0.000001));
-    reelTrack.style.transform = 'translateY(' + (-44 * reelStep) + 'px)';
-
-    var underlineProgress = progress(elapsed, 1500, 500);
-    underline.style.width = (180 * smoothStep(underlineProgress)) + 'px';
-
-    var titleProgress = progress(elapsed, 2600, 600);
-    titleFrame.style.opacity = String(titleProgress);
-    titleFrame.style.transform = 'translateY(' + (18 * (1 - easeOutCubic(titleProgress))) + 'px)';
-    if (!finished) rafId = requestFrame(applyTimeline);
+  function build() {
+    if (!document.getElementById('ojm-sig-style')) {
+      var style = document.createElement('style');
+      style.id = 'ojm-sig-style';
+      style.textContent = CSS;
+      (document.head || document.documentElement).appendChild(style);
+    }
+    var old = document.getElementById('sig-opening-stage');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var stage = document.createElement('div');
+    stage.className = 'ojm-sig';
+    stage.setAttribute('role', 'button');
+    stage.setAttribute('tabindex', '0');
+    stage.setAttribute('aria-label', SIG.game + ' 오프닝, 누르면 건너뛰기');
+    stage.style.setProperty('--ojm-sig-accent', SIG.accent);
+    var letters = '오목지면시그'.split('').map(function (c) { return '<i>' + c + '</i>'; }).join('');
+    var sparks = [['-34px', '-18px', '#ffcf3f'], ['calc(100% + 14px)', '-8px', SIG.accent], ['-22px', '70%', '#ff8fb1'], ['calc(100% + 6px)', '78%', '#7fd3ff']]
+      .map(function (s) {
+        return '<svg class="ojm-sig-spark" style="left:' + s[0] + ';top:' + s[1] + '" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0l2.6 7.4L20 10l-7.4 2.6L10 20l-2.6-7.4L0 10l7.4-2.6z" fill="' + s[2] + '" stroke="#2b2420" stroke-width="1.5"/></svg>';
+      }).join('');
+    stage.innerHTML = '<div class="ojm-sig-stack"><div class="ojm-sig-tag"><span class="ojm-sig-name" aria-label="오목지면시그">' + letters + '</span>' + sparks +
+      '</div><div class="ojm-sig-card">' + SIG.icon + '<span>' + escapeText(SIG.game) + '</span></div></div>';
+    (document.body || document.documentElement).appendChild(stage);
+    return stage;
   }
-  function resetInlineStyles() {
-    [series, seriesTag, reelTrack, underline, titleFrame].forEach(function (element) {
-      element.removeAttribute('style');
+
+  function play(onDone) {
+    var stage = build();
+    var tag = stage.querySelector('.ojm-sig-tag');
+    var letters = Array.prototype.slice.call(stage.querySelectorAll('.ojm-sig-name i'));
+    var sparks = Array.prototype.slice.call(stage.querySelectorAll('.ojm-sig-spark'));
+    var card = stage.querySelector('.ojm-sig-card');
+    var name = card.querySelector('span');
+    var icon = card.querySelector('svg');
+    var stack = stage.firstChild;
+    var calm = reduceMotion();
+    var done = false;
+    var raf = null;
+    var t0 = now();
+    var raf$ = window.requestAnimationFrame || function (cb) { return setTimeout(function () { cb(now()); }, 16); };
+    var cancel$ = window.cancelAnimationFrame || clearTimeout;
+    var hardStop = setTimeout(function () { finish('auto'); }, calm ? 900 : T.end + 200);
+    track('signature_shown');
+
+    function finish(reason) {
+      if (done) return;
+      done = true;
+      clearTimeout(hardStop);
+      if (raf !== null) cancel$(raf);
+      document.removeEventListener('visibilitychange', onHide);
+      track('signature_completed', { reason: reason || 'auto' });
+      if (reason === 'skip') track('signature_skipped', { method: 'tap' });
+      stage.style.transition = calm ? 'none' : 'opacity .25s ease';
+      stage.style.opacity = '0';
+      setTimeout(function () {
+        if (stage.parentNode) stage.parentNode.removeChild(stage);
+        if (typeof onDone === 'function') onDone();
+      }, calm ? 0 : 260);
+    }
+    function onHide() { if (document.hidden) finish('hidden'); }
+    stage.addEventListener('click', function () { finish('skip'); });
+    stage.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish('skip'); }
     });
+    document.addEventListener('visibilitychange', onHide);
+    try { stage.focus({ preventScroll: true }); } catch (e) {}
+
+    if (calm) { stage.classList.add('is-calm'); return; }
+
+    function frame(ts) {
+      var t = Math.max(0, (typeof ts === 'number' ? ts : now()) - t0);
+      var p = prog(t, 0, 550), lift = outCubic(prog(t, T.lift, 350));
+      tag.style.opacity = String(Math.min(1, p * 3));
+      tag.style.transform = 'translateY(' + ((1 - p) * 24 - lift * 6) + 'px) scale(' + ((0.6 + 0.4 * outBack(p)) * (1 - 0.12 * lift)) + ') rotate(' + ((1 - p) * -6) + 'deg)';
+      for (var i = 0; i < letters.length; i += 1) {
+        var q = prog(t, T.letter0 + i * T.step, 260);
+        letters[i].style.opacity = String(Math.min(1, q * 2));
+        letters[i].style.transform = 'translateY(' + ((1 - outBack(q)) * 10) + 'px)';
+      }
+      for (var j = 0; j < sparks.length; j += 1) {
+        var r = prog(t, T.spark + j * 60, 400);
+        sparks[j].style.opacity = String(r > 0 && r < 1 ? Math.sin(r * Math.PI) : 0);
+        sparks[j].style.transform = 'scale(' + (0.4 + r) + ') rotate(' + (r * 90) + 'deg)';
+      }
+      var c = prog(t, T.card, 350);
+      card.style.opacity = c > 0 ? '1' : '0';
+      card.style.transform = 'scaleY(' + outBack(c) + ')';
+      var n = prog(t, T.name, 300);
+      name.style.opacity = String(n);
+      if (icon) { icon.style.opacity = String(n); icon.style.transform = 'scale(' + (0.5 + 0.5 * outBack(n)) + ')'; }
+      var o = prog(t, T.out, 350);
+      stage.style.opacity = String(1 - o);
+      stack.style.transform = 'translateY(' + (-6 * o) + 'px)';
+      if (t >= T.end) { finish('auto'); return; }
+      raf = raf$(frame);
+    }
+    raf = raf$(frame);
   }
 
-  stage.classList.remove('is-leaving');
-  stage.classList.add('is-js-timeline', 'is-playing');
-  var finished = false;
-  rafId = requestFrame(applyTimeline);
-  var timer = setTimeout(finish, OJM_SIG_DURATION_MS);
-  function finish() {
-    if (finished) return;
-    finished = true;
-    clearTimeout(timer);
-    if (rafId !== null) cancelFrame(rafId);
-    stage.removeEventListener('click', finish);
-    stage.removeEventListener('keydown', onKeydown);
-    stage.classList.add('is-leaving');
-    setTimeout(function () {
-      stage.classList.remove('is-js-timeline', 'is-playing', 'is-leaving');
-      resetInlineStyles();
-      if (typeof onDone === 'function') onDone();
-    }, reduceMotion ? 0 : 400);
+  function maybeShow(onDone) {
+    if (started) { if (typeof onDone === 'function') onDone(); return; }
+    started = true;
+    var key = 'ojmSigSplashLastShown_' + SIG.key + '_v2';
+    var t = Date.now(), last = 0;
+    try { last = Number(localStorage.getItem(key)) || 0; } catch (e) {}
+    if (last > 0 && t >= last && t - last < INTERVAL_MS) { if (typeof onDone === 'function') onDone(); return; }
+    var go = function () {
+      play(function () {
+        try { localStorage.setItem(key, String(Date.now())); } catch (e) {}
+        if (typeof onDone === 'function') onDone();
+      });
+    };
+    if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
   }
-  function onKeydown(e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finish(); }
-  }
-  stage.addEventListener('click', finish);
-  stage.addEventListener('keydown', onKeydown);
-}
 
-function ojmMaybeShowBootSplash(onDone) {
-  if (ojmSigStarted) {
-    if (typeof onDone === 'function') onDone();
-    return;
-  }
-  ojmSigStarted = true;
-  var now = Date.now();
-  var lastShownAt = 0;
-  try { lastShownAt = Number(localStorage.getItem(OJM_SIG_LAST_SHOWN_KEY)) || 0; } catch (e) {}
-  if (lastShownAt > 0 && now >= lastShownAt && now - lastShownAt < OJM_SIG_INTERVAL_MS) {
-    if (typeof onDone === 'function') onDone();
-    return;
-  }
-  ojmPlaySigOpening(function () {
-    try { localStorage.setItem(OJM_SIG_LAST_SHOWN_KEY, String(Date.now())); } catch (e) {}
-    if (typeof onDone === 'function') onDone();
-  });
-}
-
-// 로그인·종목 데이터 초기화와 무관하게 오프닝을 즉시 띄워, 모든 로딩을
-// 오프닝 하위 레이어에서 동시에 진행한다.
-ojmMaybeShowBootSplash();
+  window.ojmMaybeShowBootSplash = maybeShow;
+  window.onyuMaybeShowBootSplash = maybeShow;
+  if (SIG.autoStart) maybeShow();
+}());
