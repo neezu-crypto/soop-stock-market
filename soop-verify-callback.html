@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>SOOP 본인 확인 · 스트리머 시리즈</title>
+<title>SOOP으로 로그인 · 스트리머 시리즈</title>
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; min-height: 100%; background: #14121a; color: #f2eef8; font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
@@ -13,6 +13,9 @@
   h1 { font-size: 20px; margin: 0 0 12px; }
   p { margin: 0 0 16px; color: #cfc7dc; overflow-wrap: anywhere; }
   a { color: #f7b6d8; }
+  button { width: 100%; min-height: 48px; margin: 0 0 10px; border: 0; border-radius: 12px; background: #f7b6d8; color: #221a2a; font: inherit; font-weight: 700; cursor: pointer; }
+  button.sub { border: 1px solid #5a5268; background: transparent; color: inherit; }
+  [hidden] { display: none !important; }
   .spinner { width: 28px; height: 28px; margin: 0 auto 18px; border: 3px solid #3a3446; border-top-color: #f7b6d8; border-radius: 50%; animation: spin 0.9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
@@ -23,14 +26,19 @@
   <div class="spinner" id="spinner" aria-hidden="true"></div>
   <h1 id="title">SOOP 계정을 확인하고 있어요</h1>
   <p id="message" role="status" aria-live="polite">잠시만 기다려 주세요. 이 창은 확인이 끝나면 자동으로 닫혀요.</p>
+  <div id="switchBox" hidden><button id="switchYes" type="button">그 계정으로 로그인</button><button id="switchNo" class="sub" type="button">취소</button></div>
   <p><a id="back" href="https://neezu-crypto.github.io/streamer-fanpage/" hidden>원래 화면으로 돌아가기</a></p>
 </main>
 <script type="module">
-//  SOOP 로그인 콜백(2026-12-20, 시리즈 공통 — SOOP에 등록한 Redirect URI는 이 주소 하나). 받은 code·state를 서버(confirmSoopVerification)에 보내 본인 확인을 끝낸다.
+//  SOOP 로그인 콜백(2026-12-20, 시리즈 공통 — SOOP에 등록한 Redirect URI는 이 주소 하나). 2026-12-23부터 방송 중 확인:
+//  code·state → 서버가 토큰 교환 → Chat SDK로 본인 방송에 접속해 bjId를 받음 → 서버가 방송 상태의 아이디와 대조한다.
+//  이미 인증된 스트리머면 서버가 준 1회 로그인 토큰으로 이 화면에서 그 계정에 로그인한다(토큰은 저장하거나 다른 창에 넘기지 않음).
+//  같은 origin의 다른 화면은 Firebase가 로그인 상태를 자동으로 맞춘다.
+//  Access Token은 이 화면 메모리에서만 쓰고 저장하지 않는다. 채팅·후원 이벤트는 받지 않는다(수신 함수를 등록하지 않음).
 //  모든 서비스가 같은 origin(neezu-crypto.github.io)이라 결과를 시작한 탭으로 넘길 수 있다.
 //  code는 주소에서 바로 지우고, 결과는 여는 창(postMessage, 같은 origin만)과 localStorage(같은 탭으로 온 경우)로 알린다.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js';
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/12.16.0/firebase-functions.js';
 
 const RESULT_KEY = 'soopVerifyResult';
@@ -50,25 +58,89 @@ function safeReturnUrl(value) {
 const returnUrl = safeReturnUrl(pending && pending.returnUrl);
 history.replaceState(null, '', location.pathname);
 
+//  방송을 확인하지 못한 경우: 원래 화면이 쪽지 인증으로 바로 이어지므로 이 창은 빨리 닫는다(원래 화면의 목록과 같게 유지).
+const NOTE_REASONS = ['not-live', 'sdk-timeout', 'sdk-error', 'sdk-load', 'soop-status-failed', 'soop-id-unavailable', 'not-configured', 'disabled'];
 function finish(result) {
+  const toNote = !result.ok && NOTE_REASONS.includes(result.reason);
   const payload = { type: 'soop-verify-result', at: Date.now(), result };
   try { localStorage.setItem(RESULT_KEY, JSON.stringify(payload)); localStorage.removeItem(PENDING_KEY); } catch (_) {}
   $('spinner').hidden = true;
   if (window.opener && !window.opener.closed) {
     try { window.opener.postMessage(payload, location.origin); } catch (_) {}
-    setTimeout(() => window.close(), result.ok ? 600 : 2500);
+    setTimeout(() => window.close(), result.ok || toNote ? 1200 : 6000);
   }
   if (result.ok) {
-    $('title').textContent = result.action === 'held' ? 'SOOP 계정 확인을 마쳤어요' : '스트리머 인증을 마쳤어요';
-    $('message').textContent = result.action === 'held' ? '관리자가 확인한 뒤 승인해요.' : '원래 화면으로 돌아가요.';
+    $('title').textContent = result.action === 'held' ? 'SOOP 계정 확인을 마쳤어요' : '로그인을 마쳤어요';
+    $('message').textContent = result.action === 'held' ? '관리자가 확인한 뒤 승인해요.'
+      : (result.donation === 'linked' ? '스트리머 인증과 후원 연동도 함께 끝났어요. 원래 화면으로 돌아가요.' : '후원 연동은 마치지 못했어요. 나중에 다시 연동해 주세요.');
   } else {
-    $('title').textContent = '인증을 마치지 못했어요';
-    $('message').textContent = result.message || '처음부터 다시 시도하거나 쪽지로 인증해 주세요.';
+    $('title').textContent = result.reason === 'not-live' ? '방송 중이 아니에요' : toNote ? '방송을 확인하지 못했어요' : '로그인을 마치지 못했어요';
+    $('message').textContent = toNote ? NOT_LIVE : result.message || '처음부터 다시 시도하거나 쪽지로 로그인해 주세요.';
   }
   const back = $('back');
   back.href = returnUrl;
   back.hidden = false;
-  if (!window.opener || window.opener.closed) setTimeout(() => location.replace(returnUrl), result.ok ? 900 : 3500);
+  if (!window.opener || window.opener.closed) setTimeout(() => location.replace(returnUrl), result.ok || toNote ? 1500 : 7000);
+}
+
+const SDK_URL = 'https://static.sooplive.com/build/chat-sdk/sooplive-chat-sdk.js';
+const fail = (reason, message) => Object.assign(new Error(message), { reason });
+const NOT_LIVE = '원래 화면에서 쪽지 인증으로 이어서 할 수 있어요.';
+function loadSdk() {
+  if (window.SOOP && window.SOOP.ChatSDK) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const el = document.createElement('script'); el.src = SDK_URL;
+    el.onload = () => (window.SOOP && window.SOOP.ChatSDK ? resolve() : reject(fail('sdk-load', 'SOOP 연결 도구를 불러오지 못했어요. 다시 시도해 주세요.')));
+    el.onerror = () => reject(fail('sdk-load', 'SOOP 연결 도구를 불러오지 못했어요. 다시 시도해 주세요.'));
+    document.head.append(el);
+  });
+}
+//  본인 방송에 접속해 스트리머 아이디(bjId)만 읽고 바로 끊는다.
+async function readBjId(clientId, accessToken) {
+  await loadSdk();
+  const sdk = new window.SOOP.ChatSDK(clientId);
+  let timer = 0; let poll = 0;
+  try {
+    return await new Promise((resolve, reject) => {
+      const onError = (code) => reject(/^(104|broadcast-not-started)$/.test(String(code)) ? fail('not-live', NOT_LIVE) : fail('sdk-error', 'SOOP 방송에 연결하지 못했어요. 다시 시도해 주세요.'));
+      timer = setTimeout(() => reject(fail('sdk-timeout', 'SOOP 방송에 연결하는 데 너무 오래 걸려요. 방송 중인지 확인하고 다시 시도해 주세요.')), 20000);
+      if (typeof sdk.init === 'function') sdk.init();
+      if (typeof sdk.handleError === 'function') sdk.handleError(onError);
+      sdk.setAuth(accessToken);
+      Promise.resolve(sdk.connect()).then(() => {
+        const check = async () => {
+          const room = await Promise.resolve(sdk.getRoomInfo()).catch(() => null);
+          if (room && room.bjId) resolve(String(room.bjId)); else poll = setTimeout(check, 300);
+        };
+        return check();
+      }).catch((err) => onError(err && (err.code || err.name) || ''));
+    });
+  } finally {
+    clearTimeout(timer); clearTimeout(poll);
+    try { sdk.disconnect(); } catch (_) {}
+  }
+}
+
+//  계정을 바꾸기 전에 원래 화면이 정리할 시간을 준다(최대 1.5초).
+function prepareOpener() {
+  if (!window.opener || window.opener.closed) return Promise.resolve();
+  return new Promise((resolve) => {
+    const end = () => { window.removeEventListener('message', onMessage); resolve(); };
+    const onMessage = (e) => { if (e.origin === location.origin && e.data && e.data.type === 'soop-login-switch-ready') end(); };
+    window.addEventListener('message', onMessage);
+    setTimeout(end, 1500);
+    try { window.opener.postMessage({ type: 'soop-login-before-switch' }, location.origin); } catch (_) { end(); }
+  });
+}
+function askSwitch() {
+  $('spinner').hidden = true;
+  $('title').textContent = '이미 인증된 스트리머 계정이 있어요';
+  $('message').textContent = '지금 로그인한 계정에서 그 스트리머 계정으로 바꿀까요? 두 계정의 기록은 합쳐지지 않아요.';
+  $('switchBox').hidden = false;
+  return new Promise((resolve) => {
+    const done = (yes) => { $('switchBox').hidden = true; $('spinner').hidden = !yes; resolve(yes); };
+    $('switchYes').onclick = () => done(true); $('switchNo').onclick = () => done(false);
+  });
 }
 
 const error = params.get('error') || params.get('error_description');
@@ -94,9 +166,22 @@ if (error || !code) {
     if (!user || started) return;
     started = true;
     clearTimeout(timer);
-    confirm({ code, state })
+    (async () => {
+      const first = (await confirm({ step: 'exchange', code, state })).data || {};
+      if (first.action !== 'connect') return { data: first };
+      $('message').textContent = '방송에 연결해 본인인지 확인하고 있어요.';
+      let bjId = '';
+      try { bjId = await readBjId(first.clientId, first.accessToken); }
+      catch (err) { await confirm({ step: 'cancel', state }).catch(() => {}); throw err; }
+      const { customToken, askSwitch: ask, ...result } = (await confirm({ step: 'verify', state, accessToken: first.accessToken, bjId })).data || {};
+      if (!customToken) return { data: result };
+      if (ask && !(await askSwitch())) throw fail('switch-cancelled', '계정을 바꾸지 않았어요. 지금 계정을 그대로 써요.');
+      await prepareOpener();
+      await signInWithCustomToken(auth, customToken);
+      return { data: { ...result, switched: true } };
+    })()
       .then((res) => finish({ ok: true, ...(res.data || {}) }))
-      .catch((err) => finish({ ok: false, reason: err?.details?.reason || err?.code || 'failed', message: err?.message || '' }));
+      .catch((err) => finish({ ok: false, reason: err?.details?.reason || err?.reason || err?.code || 'failed', message: err?.message || '' }));
   });
 }
 </script>

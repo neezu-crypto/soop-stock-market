@@ -50,9 +50,21 @@ const CSS = `
 .sk-login .sk-pend-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:6px}
 .sk-login button:disabled{opacity:.55;cursor:wait}
 .sk-login .sk-soop{width:100%;min-height:52px;font-size:17px}
+.sk-login .sk-soop-title{font-size:18px}
+.sk-login .sk-note-why{margin:0;padding:10px 12px;border-radius:10px;background:rgba(91,69,201,.12);font-size:14px;font-weight:600}
+.sk-login .sk-note-why[hidden]{display:none}
+.sk-login .sk-soop-lead{margin:0 0 6px;font-size:14px}
+.sk-login .sk-soop-more{margin:0 0 10px;font-size:13px}
+.sk-login .sk-soop-more summary{min-height:28px;cursor:pointer}
+.sk-login .sk-soop-tonote{justify-self:center;margin-top:8px}
+.sk-login .sk-soop-info{margin:4px 0 6px;padding-left:18px;font-size:13px;line-height:1.6}
+.sk-login .sk-soop-agree{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;font-size:14px}
+.sk-login .sk-soop-agree input{flex:none;width:20px;height:20px;min-height:0;margin:1px 0 0}
 .sk-login .sk-soop-status{min-height:0;margin:6px 0 0;text-align:center;font-size:13px}
 .sk-login [data-sk=noteParts]{display:grid;gap:8px}
+.sk-login [data-sk=noteParts][hidden]{display:none}
 .sk-login [data-sk=soopBox]{display:grid;gap:4px}
+.sk-login [data-sk=soopBox][hidden]{display:none}
 `;
 
 function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
@@ -94,10 +106,20 @@ export function createSeriesLogin({
     <form data-sk="form" hidden novalidate>
       <button type="button" class="sk-back" data-sk="back">← 로그인 방법으로 돌아가기</button>
       <div data-sk="soopBox" hidden>
-        <button type="button" class="sk-submit sk-soop" data-sk="soop">SOOP 로그인으로 인증</button>
+        <b class="sk-soop-title">스트리머 인증</b>
+        <p class="sk-soop-lead">방송 중에 한 번 로그인하면 스트리머 인증과 후원 연동까지 끝나요.</p>
+        <label class="sk-soop-agree"><input type="checkbox" data-sk="soopAgree"><span>로그인·스트리머 인증·후원 연동에 동의해요</span></label>
+        <details class="sk-soop-more"><summary>이용하는 정보와 보관 기간</summary><ul class="sk-soop-info">
+          <li>이용: SOOP 아이디·닉네임, 방송 중 여부, 별풍선 개수, 후원한 사람의 아이디·닉네임</li>
+          <li>목적: 로그인, 스트리머 인증, 후원 룰렛과 ‘당신이 여기에 온 이유’ 의상 선택</li>
+          <li>보관: 후원 연동은 마지막 갱신부터 14일, 인증 정보는 인증 해제·계정 삭제 때까지</li>
+        </ul><a href="https://neezu-crypto.github.io/streamer-fanpage/privacy.html#soop-login" target="_blank" rel="noopener">개인정보 처리방침</a></details>
+        <button type="button" class="sk-submit sk-soop" data-sk="soop" disabled>SOOP으로 로그인</button>
         <p class="sk-soop-status" data-sk="soopStatus" role="status" aria-live="polite"></p>
+        <button type="button" class="sk-back sk-soop-tonote" data-sk="toNote">방송 중이 아니면 쪽지로 인증</button>
       </div>
       <div data-sk="noteParts">
+      <p class="sk-note-why" data-sk="noteWhy" role="status" hidden></p>
       <p>SOOP에서 본인을 검색해 신청하고, 안내되는 코드를 SOOP 쪽지로 보내면 자동 승인돼요.</p>
       <label for="skLoginNick">SOOP 닉네임</label>
       <input id="skLoginNick" type="text" maxlength="40" autocomplete="off">
@@ -105,6 +127,7 @@ export function createSeriesLogin({
       <input id="skLoginSoopId" type="text" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false">
       <button type="submit" class="sk-submit" data-sk="submit">스트리머 인증 신청</button>
       <button type="button" class="sk-back" data-sk="recheck">이미 신청했나요? 인증 상태 확인하기</button>
+      <button type="button" class="sk-back" data-sk="toSoop" hidden>방송 중이면 SOOP으로 인증</button>
       </div>
     </form>
     <div data-sk="pending" hidden>
@@ -153,22 +176,37 @@ export function createSeriesLogin({
   }
   const SWITCH_NOTE = '\n(이 기기에서 로그인 없이 쌓인 기록은 옮겨지지 않아요)';
 
-  function showStreamerForm(on) {
+  // SOOP 로그인과 쪽지 인증은 한 화면에 하나씩만 보인다. noteOnly면 쪽지 화면.
+  let noteOnly = false;
+  function showLoginPart() {
+    const soopView = soopAvailable && !noteOnly;
+    $('soopBox').hidden = !soopView; $('noteParts').hidden = soopView; $('toSoop').hidden = !soopAvailable;
+    $('intro').hidden = !$('form').hidden && soopView;
+  }
+  // 방송을 확인하지 못하면 안내 한 줄과 함께 쪽지 인증으로 바로 이어진다.
+  const NOTE_REASONS = ['not-live', 'sdk-timeout', 'sdk-error', 'sdk-load', 'soop-status-failed', 'soop-id-unavailable', 'not-configured', 'disabled'];
+  function continueWithNote(reason) {
+    showStreamerForm(true, true);
+    $('noteWhy').textContent = reason === 'not-live' ? '지금은 방송 중이 아니라서 쪽지로 인증할게요.' : '방송을 확인하지 못해서 쪽지로 인증할게요.';
+    $('noteWhy').hidden = false;
+  }
+  function showStreamerForm(on, note = false) {
+    noteOnly = note;
     $('confirm').hidden = true; $('pending').hidden = true; $('intro').hidden = false;
     $('choices').hidden = on; $('form').hidden = !on;
     $('form').classList.remove('svs-pending');
     dlg.querySelector('#skLoginNick').value = ''; dlg.querySelector('#skLoginSoopId').value = '';
     status('');
-    if (on) refreshSoopOption();
+    $('noteWhy').hidden = true; soopStatus('');
+    refreshSoopOption();
   }
 
-  // SOOP 로그인 본인 확인(2026-12-20, 시리즈 공통). 관리센터 스위치(soopVerifyConfig, 공개 읽기)가 켜져 있을 때만 버튼을 보이고,
-  // 켜지면 쪽지 인증은 쓰지 않는다(2026-12-20) — 버튼 하나만 보인다. 설정은 페이지당 한 번만 읽는다. 판정은 서버가 한다.
+  // SOOP 통합 로그인(2026-12-23, 시리즈 공통): 로그인·스트리머 인증·후원 연동을 한 번에. 관리센터 스위치(soopVerifyConfig, 공개 읽기)가 켜져 있을 때만 버튼을 보이고,
+  // 방송 중에만 되므로 쪽지 인증도 함께 보인다. 설정은 페이지당 한 번만 읽는다. 판정은 서버가 한다.
   let soopConfigPromise = null;
   let soopAvailable = false;
-  function setNoteParts(show) { $('noteParts').hidden = !show; }
   function refreshSoopOption() {
-    setNoteParts(!soopAvailable); $('soopBox').hidden = !soopAvailable;
+    showLoginPart();
     if (!soopConfigPromise) {
       soopConfigPromise = fetch(SOOP_CONFIG_URL, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
         .then(async (c) => {
@@ -183,25 +221,59 @@ export function createSeriesLogin({
           } catch { return false; }
         });
     }
-    soopConfigPromise.then((ok) => { soopAvailable = ok; if (!$('form').hidden) { setNoteParts(!ok); $('soopBox').hidden = !ok; } });
+    soopConfigPromise.then((ok) => { soopAvailable = ok; if (!$('form').hidden) showLoginPart(); });
   }
   const soopStatus = (text) => { $('soopStatus').textContent = text || ''; };
+  // 콜백 화면이 다른 계정으로 바꿔 로그인했으면, 이 화면의 로그인 상태가 따라 바뀔 때까지 기다린다.
+  let soopStartUid = '';
+  async function waitForSwitchedAccount() {
+    if (!soopStartUid) return true;
+    for (let i = 0; i < 40; i += 1) {
+      if (auth.currentUser && auth.currentUser.uid !== soopStartUid) return true;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return false;
+  }
   async function handleSoopResult(payload) {
     if (!payload || payload.type !== 'soop-verify-result' || !payload.result) return;
+    if (payload.at && payload.at === handleSoopResult.lastAt) return; // postMessage와 storage로 두 번 올 수 있다
+    handleSoopResult.lastAt = payload.at;
     try { localStorage.removeItem(SOOP_RESULT_KEY); } catch {}
     const r = payload.result;
-    $('soop').disabled = false;
-    if (!r.ok) { soopStatus(r.message || 'SOOP 로그인 인증을 마치지 못했어요.'); return; }
+    $('soop').disabled = !$('soopAgree').checked;
+    if (!r.ok) {
+      if (NOTE_REASONS.includes(r.reason)) { continueWithNote(r.reason); return; }
+      soopStatus(r.message || 'SOOP 로그인을 마치지 못했어요.');
+      return;
+    }
     if (r.action === 'held') { soopStatus('확인 완료 · 관리자 승인을 기다려요.'); return; }
-    soopStatus(r.action === 'switch-approved' ? '확인 완료 · 기존 계정으로 전환해요…' : '인증 완료!');
-    // 승인 뒤 처리(계정 전환 토큰 받기·완료 알림)는 기존 확인 흐름을 그대로 쓴다.
-    await submitStreamer({ checkOnly: true });
+    soopStatus(r.donation === 'linked' ? '로그인·인증·후원 연동을 마쳤어요!' : '로그인했어요. 후원 연동은 마치지 못해 나중에 다시 연동해 주세요.');
+    if (r.switched && !(await waitForSwitchedAccount())) { window.location.reload(); return; }
+    await done({ switched: r.switched === true, verified: true });
   }
-  window.addEventListener('message', (e) => { if (e.origin === location.origin) void handleSoopResult(e.data); });
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    // 콜백 화면이 계정을 바꾸기 직전: 지금 계정으로 해야 할 정리(접속 표시 등)를 먼저 한다.
+    if (e.data?.type === 'soop-login-before-switch') {
+      Promise.resolve().then(() => (beforeSwitch ? beforeSwitch() : null)).catch(() => {}).then(() => e.source?.postMessage({ type: 'soop-login-switch-ready' }, location.origin));
+      return;
+    }
+    void handleSoopResult(e.data);
+  });
   window.addEventListener('storage', (e) => {
     if (e.key !== SOOP_RESULT_KEY || !e.newValue) return;
     try { void handleSoopResult(JSON.parse(e.newValue)); } catch {}
   });
+  $('soopAgree').addEventListener('change', () => { $('soop').disabled = !$('soopAgree').checked; });
+  // 로그인 창을 그냥 닫으면 버튼을 다시 켠다.
+  function watchSoopPopup(popup) {
+    const timer = setInterval(() => {
+      if (!popup.closed) return;
+      clearInterval(timer);
+      if ($('soopStatus').textContent !== '열린 창에서 로그인해 주세요.') return;
+      $('soop').disabled = !$('soopAgree').checked; soopStatus('');
+    }, 1000);
+  }
   async function startSoop() {
     $('soop').disabled = true; soopStatus('SOOP 로그인 창을 여는 중…');
     // 팝업은 클릭 직후 열어야 막히지 않는다. 주소는 서버 응답 뒤에 넣는다.
@@ -212,16 +284,16 @@ export function createSeriesLogin({
     try {
       await auth.authStateReady();
       if (!auth.currentUser) await (L || await lib).signInAnonymously(auth);
-      const r = await startSoopVerification({ service: source });
+      soopStartUid = auth.currentUser.uid;
+      const r = await startSoopVerification({ service: source, agreed: $('soopAgree').checked });
       const d = r.data || {};
-      if (d.action === 'already-verified') { if (popup && !popup.closed) popup.close(); $('soop').disabled = false; await submitStreamer({ checkOnly: true }); return; }
       try { localStorage.setItem('soopVerifyPending', JSON.stringify({ state: d.state, returnUrl: location.pathname + location.search + location.hash, at: Date.now() })); } catch {}
-      if (popup && !popup.closed) { popup.location.href = d.authUrl; soopStatus('열린 창에서 로그인해 주세요.'); }
+      if (popup && !popup.closed) { popup.location.href = d.authUrl; soopStatus('열린 창에서 로그인해 주세요.'); watchSoopPopup(popup); }
       else window.location.href = d.authUrl;
     } catch (error) {
       if (popup && !popup.closed) popup.close();
       $('soop').disabled = false;
-      soopStatus(error?.message || 'SOOP 로그인 인증을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      soopStatus(error?.message || 'SOOP 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
   }
   function open(options = {}) {
@@ -372,6 +444,8 @@ export function createSeriesLogin({
   $('google').addEventListener('click', loginWithGoogle);
   $('kakao').addEventListener('click', loginWithKakao);
   $('streamer').addEventListener('click', () => showStreamerForm(true));
+  $('toSoop').addEventListener('click', () => showStreamerForm(true));
+  $('toNote').addEventListener('click', () => showStreamerForm(true, true));
   $('back').addEventListener('click', () => showStreamerForm(false));
   $('soop').addEventListener('click', () => void startSoop());
   // 팝업이 막혀 같은 탭으로 돌아온 경우: 남은 결과를 한 번 처리한다.
@@ -389,7 +463,7 @@ export function createSeriesLogin({
     void submitStreamer({ nickname, soopId });
   });
   $('recheck').addEventListener('click', () => void submitStreamer({ checkOnly: true }));
-  $('restart').addEventListener('click', () => showStreamerForm(true));
+  $('restart').addEventListener('click', () => showStreamerForm(true, true));
   $('check').addEventListener('click', () => void submitStreamer({ checkOnly: true }));
   $('renew').addEventListener('click', () => void submitStreamer({ renewCode: true }));
 
@@ -418,5 +492,7 @@ export function createSeriesLogin({
     const s = document.createElement('script'); s.src = new URL(soopSearchScript, document.baseURI).href; s.onload = attach; document.head.append(s);
   }
 
-  return { open, close, require, isLoggedIn, dialog: dlg };
+  // SOOP 통합 로그인을 지금 이 이용자가 쓸 수 있는지(관리센터 스위치)
+  const soopLoginAvailable = () => { refreshSoopOption(); return soopConfigPromise; };
+  return { open, close, require, isLoggedIn, soopLoginAvailable, dialog: dlg };
 }
