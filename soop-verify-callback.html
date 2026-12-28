@@ -105,7 +105,9 @@ async function readBjId(clientId, accessToken) {
       //  SDK 오류는 코드 문자열이나 { code } 객체로 온다. 원인을 찾을 수 있게 코드를 함께 남긴다.
       const onError = (err) => {
         const code = String((err && typeof err === 'object' ? err.code || err.name || err.type : err) || 'unknown');
-        reject(/^(104|broadcast-not-started)$/.test(code) ? fail('not-live', NOT_LIVE)
+        //  방송이 꺼져 있으면 invalid-chat-info 코드에 "(104) 진행중인 방송이 없습니다" 안내가 붙어 온다.
+        const offline = /^(104|broadcast-not-started)$/.test(code) || /\(104\)|진행 ?중인 방송이 없/.test(String(err && err.message || ''));
+        reject(offline ? fail('not-live', NOT_LIVE)
           : Object.assign(fail('sdk-error', 'SOOP 방송에 연결하지 못했어요. 다시 시도해 주세요.'), { sdkCode: code.slice(0, 40) }));
       };
       timer = setTimeout(() => reject(fail('sdk-timeout', 'SOOP 방송에 연결하는 데 너무 오래 걸려요. 방송 중인지 확인하고 다시 시도해 주세요.')), 20000);
