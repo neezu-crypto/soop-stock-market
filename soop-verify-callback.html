@@ -58,7 +58,7 @@ function safeReturnUrl(value) {
 const returnUrl = safeReturnUrl(pending && pending.returnUrl);
 history.replaceState(null, '', location.pathname);
 
-//  방송을 확인하지 못한 경우: 원래 화면이 쪽지 인증으로 바로 이어지므로 이 창은 빨리 닫는다(원래 화면의 목록과 같게 유지).
+//  방송을 확인하지 못한 경우: 원래 화면이 쪽지 인증으로 이어진다(원래 화면의 목록과 같게 유지).
 const NOTE_REASONS = ['not-live', 'sdk-timeout', 'sdk-error', 'sdk-load', 'soop-status-failed', 'soop-id-unavailable', 'not-configured', 'disabled'];
 function finish(result) {
   const toNote = !result.ok && NOTE_REASONS.includes(result.reason);
@@ -67,7 +67,7 @@ function finish(result) {
   $('spinner').hidden = true;
   if (window.opener && !window.opener.closed) {
     try { window.opener.postMessage(payload, location.origin); } catch (_) {}
-    setTimeout(() => window.close(), result.ok || toNote ? 1200 : 6000);
+    setTimeout(() => window.close(), result.ok ? 1200 : 6000);
   }
   if (result.ok) {
     $('title').textContent = result.action === 'held' ? 'SOOP 계정 확인을 마쳤어요' : '로그인을 마쳤어요';
@@ -75,12 +75,12 @@ function finish(result) {
       : (result.donation === 'linked' ? '스트리머 인증과 후원 연동도 함께 끝났어요. 원래 화면으로 돌아가요.' : '후원 연동은 마치지 못했어요. 나중에 다시 연동해 주세요.');
   } else {
     $('title').textContent = result.reason === 'not-live' ? '방송 중이 아니에요' : toNote ? '방송을 확인하지 못했어요' : '로그인을 마치지 못했어요';
-    $('message').textContent = toNote ? NOT_LIVE : result.message || '처음부터 다시 시도하거나 쪽지로 로그인해 주세요.';
+    $('message').textContent = toNote ? NOT_LIVE + (result.reason === 'not-live' ? '' : ` (확인 코드: ${result.sdkCode || result.reason})`) : result.message || '처음부터 다시 시도하거나 쪽지로 로그인해 주세요.';
   }
   const back = $('back');
   back.href = returnUrl;
   back.hidden = false;
-  if (!window.opener || window.opener.closed) setTimeout(() => location.replace(returnUrl), result.ok || toNote ? 1500 : 7000);
+  if (!window.opener || window.opener.closed) setTimeout(() => location.replace(returnUrl), result.ok ? 1500 : 7000);
 }
 
 const SDK_URL = 'https://static.sooplive.com/build/chat-sdk/sooplive-chat-sdk.js';
@@ -102,18 +102,26 @@ async function readBjId(clientId, accessToken) {
   let timer = 0; let poll = 0;
   try {
     return await new Promise((resolve, reject) => {
-      const onError = (code) => reject(/^(104|broadcast-not-started)$/.test(String(code)) ? fail('not-live', NOT_LIVE) : fail('sdk-error', 'SOOP 방송에 연결하지 못했어요. 다시 시도해 주세요.'));
+      //  SDK 오류는 코드 문자열이나 { code } 객체로 온다. 원인을 찾을 수 있게 코드를 함께 남긴다.
+      const onError = (err) => {
+        const code = String((err && typeof err === 'object' ? err.code || err.name || err.type : err) || 'unknown');
+        reject(/^(104|broadcast-not-started)$/.test(code) ? fail('not-live', NOT_LIVE)
+          : Object.assign(fail('sdk-error', 'SOOP 방송에 연결하지 못했어요. 다시 시도해 주세요.'), { sdkCode: code.slice(0, 40) }));
+      };
       timer = setTimeout(() => reject(fail('sdk-timeout', 'SOOP 방송에 연결하는 데 너무 오래 걸려요. 방송 중인지 확인하고 다시 시도해 주세요.')), 20000);
       if (typeof sdk.init === 'function') sdk.init();
       if (typeof sdk.handleError === 'function') sdk.handleError(onError);
-      sdk.setAuth(accessToken);
-      Promise.resolve(sdk.connect()).then(() => {
-        const check = async () => {
-          const room = await Promise.resolve(sdk.getRoomInfo()).catch(() => null);
+      //  connect()는 채팅방 입장 전에 끝난다. 입장 완료(ready) 뒤에만 getRoomInfo()를 쓸 수 있고, 먼저 부르면 connection-failed 오류가 난다.
+      //  SDK는 handleReady를 등록해야 준비 완료로 바뀌므로 connect() 전에 등록한다.
+      const check = async () => {
+        try {
+          const room = await sdk.getRoomInfo();
           if (room && room.bjId) resolve(String(room.bjId)); else poll = setTimeout(check, 300);
-        };
-        return check();
-      }).catch((err) => onError(err && (err.code || err.name) || ''));
+        } catch (err) { onError(err); }
+      };
+      sdk.handleReady(check);
+      sdk.setAuth(accessToken);
+      Promise.resolve(sdk.connect()).catch(onError);
     });
   } finally {
     clearTimeout(timer); clearTimeout(poll);
@@ -181,7 +189,7 @@ if (error || !code) {
       return { data: { ...result, switched: true } };
     })()
       .then((res) => finish({ ok: true, ...(res.data || {}) }))
-      .catch((err) => finish({ ok: false, reason: err?.details?.reason || err?.reason || err?.code || 'failed', message: err?.message || '' }));
+      .catch((err) => finish({ ok: false, reason: err?.details?.reason || err?.reason || err?.code || 'failed', message: err?.message || '', sdkCode: err?.sdkCode || '' }));
   });
 }
 </script>
